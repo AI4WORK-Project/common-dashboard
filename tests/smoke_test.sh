@@ -34,6 +34,17 @@ got="$(dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --
 # Running up again changes nothing and fails nothing (topics already exist)
 dc semantic-bus up kafka-topics --exit-code-from kafka-topics >/dev/null 2>&1 && ok "topics job is idempotent" || fail "topics job is idempotent"
 
+# A topics file written on Windows (CRLF, no final newline) works, last topic included
+win="$(mktemp -d)"; printf 'win.first 1\r\nwin.last 1 retention.ms=86400000' > "$win/kafka-topics.txt"
+CONFIG_DIR="$win" dc semantic-bus up kafka-topics --exit-code-from kafka-topics >/dev/null 2>&1 && ok "CRLF topics file accepted" || fail "CRLF topics file accepted"
+topics="$(dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list 2>/dev/null)"
+[[ "$topics" == *"win.last"* ]] && ok "last line without newline is created" || fail "last line without newline is created" "$topics"
+
+# Without an external password Kafka still runs, for the stack only
+dc semantic-bus down -v >/dev/null 2>&1
+KAFKA_EXTERNAL_PASSWORD= dc semantic-bus up -d --wait kafka >/dev/null 2>&1 && ok "kafka runs without an external password" || fail "kafka runs without an external password" "$(dc semantic-bus logs kafka 2>&1 | tail -2)"
+klog="$(dc semantic-bus logs kafka 2>&1)"; [[ "$klog" == *"external listener disabled"* ]] && ok "kafka says the external listener is off" || fail "kafka says the external listener is off"
+
 # semantic bus itself, once it has a released image
 if grep -q '^SEMBUS_TAG=PENDING' .env.example; then echo "skip - semantic-bus image PENDING"
 else

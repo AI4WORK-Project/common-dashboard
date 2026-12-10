@@ -19,7 +19,7 @@ assert_rendered_contains "semantic-bus" '"published": "9094"'
 # Security: brokers listen on localhost unless the site opens them; Kafka's external listener needs a login
 assert_rendered_contains "semantic-bus" '"host_ip": "127.0.0.1"'
 assert_rendered_contains "semantic-bus" "EXTERNAL:SASL_PLAINTEXT"
-assert_rendered_contains "semantic-bus" "KAFKA_EXTERNAL_PASSWORD must be set in .env"
+assert_rendered_contains "semantic-bus" "external listener disabled"
 assert_rendered_contains "context-awareness" '"host_ip": "127.0.0.1"'
 # an .env without the bind settings must stay localhost-only (fail closed)
 assert_rendered_contains_with "semantic-bus" "BIND_ADDRESS=" '"host_ip": "127.0.0.1"'

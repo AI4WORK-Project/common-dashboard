@@ -35,7 +35,13 @@ services:
     command:
       - |
         if [ -z "$$KAFKA_EXTERNAL_PASSWORD" ]; then
-          echo 'kafka: KAFKA_EXTERNAL_PASSWORD must be set in .env' >&2; exit 1
+          # No password: Kafka still serves the stack, but nothing outside Docker can connect.
+          echo 'kafka: KAFKA_EXTERNAL_PASSWORD is empty: external listener disabled (only containers in this stack can use Kafka)' >&2
+          export KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+          export KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+          export KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          unset KAFKA_LISTENER_NAME_EXTERNAL_SASL_ENABLED_MECHANISMS KAFKA_EXTERNAL_PASSWORD KAFKA_EXTERNAL_USER
+          exec /__cacert_entrypoint.sh /etc/kafka/docker/run
         fi
         export KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG="org.apache.kafka.common.security.plain.PlainLoginModule required username=\"$$KAFKA_EXTERNAL_USER\" password=\"$$KAFKA_EXTERNAL_PASSWORD\" user_$$KAFKA_EXTERNAL_USER=\"$$KAFKA_EXTERNAL_PASSWORD\";"
         unset KAFKA_EXTERNAL_PASSWORD KAFKA_EXTERNAL_USER
@@ -65,13 +71,14 @@ services:
           echo "kafka-topics: $${CONFIG_DIR_HINT}/kafka-topics.txt not found or empty (see docs/pilot-configuration.md)" >&2
           exit 1
         fi
-        while read -r topic partitions rest; do
+        # tr: accept files saved on Windows (CRLF); || [ -n ]: keep a last line without newline
+        tr -d '\r' < "$$f" | while read -r topic partitions rest || [ -n "$$topic" ]; do
           case "$$topic" in ''|'#'*) continue ;; esac
           args=()
           for kv in $$rest; do args+=(--config "$$kv"); done
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
             --topic "$$topic" --partitions "$${partitions:-1}" --replication-factor 1 "$${args[@]}"
-        done < "$$f"
+        done
         echo "kafka-topics: done"
     environment:
       CONFIG_DIR_HINT: ${CONFIG_DIR}

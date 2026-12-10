@@ -15,7 +15,7 @@ COMPOSE_PROFILES=sws-adapter,semantic-bus
 |---|---|---|
 | `sws` | — | `SWS_SCENARIO` |
 | `sws-adapter` | `sws` | `SWS_SCENARIO`, `SWS_ADAPTER_PROFILE` |
-| `semantic-bus` | `kafka`, `kafka-topics` | `KAFKA_EXTERNAL_PASSWORD` |
+| `semantic-bus` | `kafka`, `kafka-topics` | `KAFKA_EXTERNAL_PASSWORD` if your own systems publish to Kafka |
 | `context-awareness` | `rabbitmq`, `context-awareness-config` | `RABBITMQ_PASSWORD`, `CONTEXT_AWARENESS_TOKEN` |
 | `lta-sharp` | — | (optional) `LTA_SHARP_JAVA_MEM` |
 | `lta-arch` | — | — |
@@ -98,7 +98,7 @@ Change one only if the port is already used on your machine.
 
 | Setting | Needed by |
 |---|---|
-| `KAFKA_EXTERNAL_PASSWORD` | `semantic-bus` (Kafka login for your site's systems) |
+| `KAFKA_EXTERNAL_PASSWORD` | `semantic-bus`, only if your site's systems connect to Kafka. Empty = Kafka is reachable only inside the stack |
 | `RABBITMQ_PASSWORD` | `context-awareness` |
 | `CONTEXT_AWARENESS_TOKEN` | `context-awareness` (access token for the data source it monitors) |
 | `POSTGRES_PASSWORD` | `what-if-tool` |

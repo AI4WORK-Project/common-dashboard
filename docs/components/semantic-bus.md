@@ -24,6 +24,9 @@ sasl.mechanism=PLAIN
 sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="ai4work" password="<KAFKA_EXTERNAL_PASSWORD>";
 ```
 
+If `KAFKA_EXTERNAL_PASSWORD` is empty, this outside entrance is switched off and only
+the containers of the stack can use Kafka (the Kafka log says so).
+
 To accept connections from other machines, set `BIND_ADDRESS=0.0.0.0` and
 `KAFKA_EXTERNAL_HOST` to this machine's name or IP as the other machines see it.
 The connection is **not encrypted** (SASL_PLAINTEXT): do this only on a trusted network
