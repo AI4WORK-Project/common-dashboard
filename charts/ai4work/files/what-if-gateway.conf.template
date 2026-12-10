@@ -10,15 +10,18 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Local LLM answers can take minutes and are streamed.
-    location /ollama/ {
-        proxy_pass ${OLLAMA_URL}/;
+    # Only the Ollama calls the web app makes are forwarded; model management
+    # (pull, delete, create, push, ...) is refused. Answers can take minutes and are streamed.
+    location ~ ^/ollama/api/(generate|chat|tags)$ {
+        rewrite ^/ollama/(.*)$ /$1 break;
+        proxy_pass ${OLLAMA_URL};
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_buffering off;
         proxy_read_timeout 1200s;
         proxy_send_timeout 1200s;
     }
+    location /ollama/ { return 403; }
 
     location / {
         proxy_pass http://what-if-ui:80;
