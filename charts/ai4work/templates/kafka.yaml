@@ -1,0 +1,105 @@
+{{- if .Values.semanticBus.enabled }}
+{{- if not .Values.kafka.topics }}{{ fail "kafka.topics is required: list the topics your bus routes use (docs/kubernetes.md)" }}{{ end }}
+{{- $topics := .Values.kafka.topics }}
+# Single-node Kafka (KRaft) for the cluster: reachable inside the cluster at ai4work-kafka:9092.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai4work-kafka
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: kafka, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports:
+    - {name: kafka, port: 9092}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai4work-kafka-headless
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/name: kafka, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports:
+    - {name: controller, port: 9093}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ai4work-kafka
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  serviceName: ai4work-kafka-headless
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: kafka, app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: kafka, app.kubernetes.io/instance: {{ .Release.Name }}}
+    spec:
+      containers:
+        - name: kafka
+          image: {{ .Values.kafka.image }}
+          env:
+            - {name: KAFKA_NODE_ID, value: "1"}
+            - {name: KAFKA_PROCESS_ROLES, value: "broker,controller"}
+            - {name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093"}
+            - {name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://ai4work-kafka:9092"}
+            - {name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER}
+            - {name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093"}
+            - {name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"}
+            - {name: KAFKA_INTER_BROKER_LISTENER_NAME, value: PLAINTEXT}
+            - {name: CLUSTER_ID, value: AFBfv9_7XwSWTDWzIi-_wA}
+            - {name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1"}
+            - {name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR, value: "1"}
+            - {name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1"}
+            - {name: KAFKA_AUTO_CREATE_TOPICS_ENABLE, value: "false"}
+            - {name: KAFKA_LOG_DIRS, value: /var/lib/kafka/data}
+          ports:
+            - {name: kafka, containerPort: 9092}
+            - {name: controller, containerPort: 9093}
+          readinessProbe:
+            tcpSocket: {port: kafka}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/kafka/data}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: {{ .Values.kafka.storage }}}}
+---
+# Creates the topics after every install/upgrade (existing topics are left alone).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ai4work-kafka-topics
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: topics
+          image: {{ .Values.kafka.image }}
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              K="/opt/kafka/bin/kafka-topics.sh --bootstrap-server ai4work-kafka:9092"
+              until $K --list >/dev/null 2>&1; do echo "waiting for Kafka"; sleep 5; done
+              while read -r topic partitions rest; do
+                case "$topic" in ''|'#'*) continue ;; esac
+                args=(); for kv in $rest; do args+=(--config "$kv"); done
+                $K --create --if-not-exists --topic "$topic" --partitions "${partitions:-1}" --replication-factor 1 "${args[@]}"
+              done <<'TOPICS'
+              {{- range $topics }}
+              {{ . }}
+              {{- end }}
+              TOPICS
+              echo "topics: done"
+{{- end }}

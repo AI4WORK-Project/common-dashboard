@@ -24,6 +24,14 @@ postgres:
   storage: 5Gi
 
 # --- Components ---------------------------------------------------------------
+# Semantic message bus: the chart from the semantic-message-bus repo (charts/semantic-bus).
+# All of its settings can be set here; see its values.yaml.
+semanticBus:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline, tag: PENDING}
+  kafka:
+    bootstrapServers: "ai4work-kafka:9092"
+
 sws:
   enabled: false
   image: {repository: ghcr.io/ai4work-project/sliding-work-sharing, tag: "1.2.0"}

@@ -1,0 +1,157 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "semantic-bus.fullname" . }}
+  labels:
+    {{- include "semantic-bus.labels" . | nindent 4 }}
+spec:
+  # §7: instance count <= partition count of the busiest source topic.
+  # This chart does not enforce that automatically; set replicaCount deliberately.
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    {{- toYaml .Values.updateStrategy | nindent 4 }}
+  selector:
+    matchLabels:
+      {{- include "semantic-bus.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "semantic-bus.labels" . | nindent 8 }}
+      annotations:
+        {{- if .Values.metrics.scrapeAnnotations }}
+        # For Prometheus set-ups that discover pods by annotation rather than
+        # through the ServiceMonitor CRD.
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.adminPort | quote }}
+        prometheus.io/path: /metrics
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      # Kafka Streams' own shutdown hook closes gracefully with up to a 30s
+      # timeout (Main.java) — this must exceed that or a rolling upgrade can
+      # SIGKILL mid-close.
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: pipeline
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: admin
+              containerPort: {{ .Values.adminPort }}
+          env:
+            - name: SEMBUS_APPLICATION_ID
+              value: {{ include "semantic-bus.fullname" . | quote }}
+            - name: SEMBUS_BOOTSTRAP_SERVERS
+              value: {{ .Values.kafka.bootstrapServers | quote }}
+            - name: SEMBUS_AUTO_OFFSET_RESET
+              value: {{ .Values.kafka.autoOffsetReset | quote }}
+            - name: SEMBUS_PROCESSING_GUARANTEE
+              value: {{ .Values.kafka.processingGuarantee | quote }}
+            - name: SEMBUS_STREAM_THREADS
+              value: {{ .Values.streamThreads | quote }}
+            - name: SEMBUS_ADMIN_PORT
+              value: {{ .Values.adminPort | quote }}
+            - name: SEMBUS_PIPELINE_VERSION
+              value: {{ .Values.image.tag | quote }}
+            - name: SEMBUS_JSONLD_PRETTY
+              value: {{ .Values.output.jsonldPretty | quote }}
+            - name: SEMBUS_MAX_RECORD_BYTES
+              value: {{ .Values.output.maxRecordBytes | int64 | quote }}
+          {{- if eq .Values.artefacts.source "configMap" }}
+            - name: SEMBUS_ARTEFACTS_DIR
+              value: /artefacts-mounted
+          {{- end }}
+          {{- if .Values.kafka.existingSecret }}
+            - name: SEMBUS_KAFKA_PROPERTIES_FILE
+              value: /config/kafka/{{ .Values.kafka.existingSecretKey }}
+          {{- end }}
+          {{- range $key, $value := .Values.kafka.extraProperties }}
+            - name: SEMBUS_KAFKA_{{ $key | upper | replace "." "_" }}
+              value: {{ $value | quote }}
+          {{- end }}
+          volumeMounts:
+            {{- if eq .Values.artefacts.source "configMap" }}
+            - name: artefacts
+              mountPath: /artefacts-mounted
+              readOnly: true
+            {{- end }}
+            {{- if .Values.kafka.existingSecret }}
+            - name: kafka-properties
+              mountPath: /config/kafka
+              readOnly: true
+            {{- end }}
+            {{- if .Values.stateVolume.enabled }}
+            - name: state
+              mountPath: /tmp/kafka-streams
+            {{- end }}
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- if .Values.startupProbe.enabled }}
+          startupProbe:
+            httpGet: { path: /healthz, port: admin }
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
+            periodSeconds: {{ .Values.startupProbe.periodSeconds }}
+          {{- end }}
+          readinessProbe:
+            httpGet: { path: /readyz, port: admin }
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+          livenessProbe:
+            httpGet: { path: /healthz, port: admin }
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+      volumes:
+        {{- if eq .Values.artefacts.source "configMap" }}
+        - name: artefacts
+          configMap:
+            name: {{ .Values.artefacts.configMapName | default (printf "%s-artefacts" (include "semantic-bus.fullname" .)) }}
+        {{- end }}
+        {{- if .Values.kafka.existingSecret }}
+        - name: kafka-properties
+          secret:
+            secretName: {{ .Values.kafka.existingSecret }}
+        {{- end }}
+        {{- if .Values.stateVolume.enabled }}
+        - name: state
+          emptyDir:
+            sizeLimit: {{ .Values.stateVolume.sizeLimit }}
+        {{- end }}
+        # readOnlyRootFilesystem needs somewhere writable for /tmp (JVM temp
+        # files, logs) beyond the dedicated state volume above.
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
