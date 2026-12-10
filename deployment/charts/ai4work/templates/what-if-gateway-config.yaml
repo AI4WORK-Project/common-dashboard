@@ -1,0 +1,11 @@
+{{- if .Values.whatIfGateway.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-what-if-gateway
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+data:
+  # same file Compose uses (files/what-if-gateway.conf.template)
+  default.conf.template: |-
+{{ .Files.Get "files/what-if-gateway.conf.template" | indent 4 }}
+{{- end }}

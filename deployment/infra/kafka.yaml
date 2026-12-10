@@ -1,0 +1,87 @@
+# Single-node Kafka (KRaft) shipped with the stack, plus a one-shot job that
+# creates the topics listed in ${CONFIG_DIR}/kafka-topics.txt.
+# Containers use kafka:9092 (inside the Docker network only). Your site's systems use
+# ${KAFKA_EXTERNAL_HOST}:${KAFKA_EXTERNAL_PORT} with SASL/PLAIN login
+# ${KAFKA_EXTERNAL_USER} / ${KAFKA_EXTERNAL_PASSWORD}. The port listens on
+# ${BIND_ADDRESS} (default 127.0.0.1); see docs/components/semantic-bus.md before opening it.
+services:
+  kafka:
+    image: apache/kafka:4.3.2
+    hostname: kafka
+    profiles: [semantic-bus]
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://${KAFKA_EXTERNAL_HOST}:${KAFKA_EXTERNAL_PORT}
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:SASL_PLAINTEXT
+      KAFKA_LISTENER_NAME_EXTERNAL_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_EXTERNAL_PASSWORD: ${KAFKA_EXTERNAL_PASSWORD:-}
+      KAFKA_EXTERNAL_USER: ${KAFKA_EXTERNAL_USER}
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      CLUSTER_ID: AFBfv9_7XwSWTDWzIi-_wA
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${KAFKA_EXTERNAL_PORT}:9094"
+    # The JAAS line is built from .env at start, so the password never sits in a file.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        if [ -z "$$KAFKA_EXTERNAL_PASSWORD" ]; then
+          # No password: Kafka still serves the stack, but nothing outside Docker can connect.
+          echo 'kafka: KAFKA_EXTERNAL_PASSWORD is empty: external listener disabled (only containers in this stack can use Kafka)' >&2
+          export KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+          export KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+          export KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          unset KAFKA_LISTENER_NAME_EXTERNAL_SASL_ENABLED_MECHANISMS KAFKA_EXTERNAL_PASSWORD KAFKA_EXTERNAL_USER
+          exec /__cacert_entrypoint.sh /etc/kafka/docker/run
+        fi
+        export KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG="org.apache.kafka.common.security.plain.PlainLoginModule required username=\"$$KAFKA_EXTERNAL_USER\" password=\"$$KAFKA_EXTERNAL_PASSWORD\" user_$$KAFKA_EXTERNAL_USER=\"$$KAFKA_EXTERNAL_PASSWORD\";"
+        unset KAFKA_EXTERNAL_PASSWORD KAFKA_EXTERNAL_USER
+        exec /__cacert_entrypoint.sh /etc/kafka/docker/run
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  kafka-topics:
+    image: apache/kafka:4.3.2
+    profiles: [semantic-bus]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ${CONFIG_DIR}:/site:ro  # folder, not file: a missing file must give our message, not a Docker-made directory
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        f=/site/kafka-topics.txt
+        if [ ! -s "$$f" ]; then
+          echo "kafka-topics: $${CONFIG_DIR_HINT}/kafka-topics.txt not found or empty (see docs/pilot-configuration.md)" >&2
+          exit 1
+        fi
+        # tr: accept files saved on Windows (CRLF); || [ -n ]: keep a last line without newline
+        tr -d '\r' < "$$f" | while read -r topic partitions rest || [ -n "$$topic" ]; do
+          case "$$topic" in ''|'#'*) continue ;; esac
+          args=()
+          for kv in $$rest; do args+=(--config "$$kv"); done
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$topic" --partitions "$${partitions:-1}" --replication-factor 1 "$${args[@]}"
+        done
+        echo "kafka-topics: done"
+    environment:
+      CONFIG_DIR_HINT: ${CONFIG_DIR}
+
+volumes:
+  kafka-data:

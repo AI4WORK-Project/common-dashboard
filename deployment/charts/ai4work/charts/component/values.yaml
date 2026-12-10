@@ -1,0 +1,31 @@
+enabled: false
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+# Container port, also the Service port.
+port: 8080
+command: []
+args: []
+# Plain environment variables. Values may use Helm templates (e.g. {{ .Release.Name }}).
+env: {}
+# Environment variables read from the release Secret (<release>-secrets): NAME: secretKey
+secretEnv: {}
+# Site configuration mounted read-only at configFrom.mountPath. Create it yourself from
+# your local files, e.g. kubectl create configmap sws-config --from-file=./config/sws
+configFrom:
+  configMap: ""
+  secret: ""
+  mountPath: /config
+persistence:
+  enabled: false
+  size: 1Gi
+  mountPath: /data
+nodeSelector: {}
+resources: {}
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  path: /

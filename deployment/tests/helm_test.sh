@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Helm chart checks (CI-only).
+source "$(dirname "$0")/lib.sh"
+C=charts/ai4work
+render() { helm template ai4work "$C" --namespace ai4work "$@" 2>&1; }
+count_kind() { grep -c "^kind: $1\$" <<<"$2"; }
+assert_eq() { [ "$2" = "$3" ] && ok "$1" || fail "$1" "expected [$3] got [$2]"; }
+assert_has() { [[ "$2" == *"$3"* ]] && ok "$1" || fail "$1" "missing: $3"; }
+assert_render_fails() { local out; out="$(render "${@:3}")" && { fail "$1" "rendered without error"; return; }; assert_has "$1" "$out" "$2"; }
+
+helm dependency build "$C" >/dev/null 2>&1
+out="$(helm lint "$C" 2>&1)" && ok "helm lint" || fail "helm lint" "$(tail -3 <<<"$out")"
+
+# Task 8: nothing selected -> nothing runs
+out="$(render)" && ok "defaults render" || fail "defaults render" "$(tail -2 <<<"$out")"
+assert_eq "defaults render no Deployment" "$(count_kind Deployment "$out")" 0
+assert_eq "defaults render no StatefulSet" "$(count_kind StatefulSet "$out")" 0
+
+# one simple component
+out="$(render --set sws.enabled=true --set sws.configFrom.configMap=sws-config)"
+assert_eq "sws -> one Deployment" "$(count_kind Deployment "$out")" 1
+assert_has "sws Deployment name" "$out" "name: ai4work-sws"
+assert_eq "sws -> no StatefulSet (no broker)" "$(count_kind StatefulSet "$out")" 0
+assert_has "sws mounts site ConfigMap" "$out" "name: sws-config"
+assert_has "sws runs on amd64 nodes" "$out" "kubernetes.io/arch: amd64"
+
+# a component that needs RabbitMQ brings it, and needs its password
+assert_render_fails "context-awareness without password fails" "secrets.rabbitmqPassword is required" --set contextAwareness.enabled=true
+out="$(render --set contextAwareness.enabled=true --set secrets.rabbitmqPassword=x --set contextAwareness.configFrom.secret=ca-config)"
+assert_has "context-awareness brings RabbitMQ" "$out" "name: ai4work-rabbitmq"
+
+# what-if brings Postgres and needs both secrets
+assert_render_fails "what-if without JWT secret fails" "secrets.whatIfJwtSecret is required" --set whatIfApi.enabled=true --set secrets.postgresPassword=x
+out="$(render --set whatIfApi.enabled=true --set whatIfUi.enabled=true --set whatIfGateway.enabled=true --set secrets.postgresPassword=x --set secrets.whatIfJwtSecret=y --set whatIfApi.publicUrl=http://w --set whatIfGateway.env.OLLAMA_URL=http://o)"
+assert_has "what-if brings Postgres" "$out" "name: ai4work-postgres"
+assert_has "gateway gets its nginx template" "$out" "default.conf.template"
+assert_has "gateway forwards only the Ollama calls the app uses" "$out" "location ~ ^/ollama/api/(generate|chat|tags)$"
+assert_has "gateway refuses every other Ollama call" "$out" "location /ollama/ { return 403; }"
+
+# settings a component cannot run without are checked at install time
+assert_render_fails "sws needs its site ConfigMap" "sws.configFrom.configMap is required" --set sws.enabled=true
+assert_render_fails "adapter needs its profile" "swsAdapter.env.SPRING_PROFILES_ACTIVE is required" --set swsAdapter.enabled=true
+assert_render_fails "what-if API needs its public URL" "whatIfApi.publicUrl is required" --set whatIfApi.enabled=true --set secrets.postgresPassword=x --set secrets.whatIfJwtSecret=y
+assert_render_fails "gateway needs the Ollama URL" "whatIfGateway.env.OLLAMA_URL is required" --set whatIfGateway.enabled=true
+out="$(helm lint "$C" -f "$C/values-example.yaml" 2>&1)" && ok "lint with values-example.yaml" || fail "lint with values-example.yaml" "$(tail -3 <<<"$out")"
+
+# Task 9: semantic bus brings Kafka and the topics job, and talks to the in-chart Kafka
+out="$(render --set semanticBus.enabled=true --set 'kafka.topics={mfg.schedule.output 3}')"
+assert_has "bus Deployment (named after the release by its own chart)" "$out" "image: \"ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline:PENDING\""
+assert_has "Kafka StatefulSet" "$out" "name: ai4work-kafka"
+assert_eq "topics Job" "$(count_kind Job "$out")" 1
+assert_has "bus bootstrap is in-chart Kafka" "$out" 'value: "ai4work-kafka:9092"'
+assert_has "topics come from values" "$out" "mfg.schedule.output 3"
+assert_eq "Kafka is fenced by a NetworkPolicy" "$(count_kind NetworkPolicy "$(render --set semanticBus.enabled=true --set 'kafka.topics={t 1}' --set semanticBus.networkPolicy.enabled=false)")" 1
+assert_has "only this release's pods may reach Kafka" "$out" "name: ai4work-kafka-allow-release"
+assert_render_fails "bus without topics fails" "kafka.topics is required" --set semanticBus.enabled=true
+
+# Final review fixes
+all="$(render --set sws.enabled=true --set sws.configFrom.configMap=c --set swsAdapter.enabled=true --set swsAdapter.env.SPRING_PROFILES_ACTIVE=p \
+  --set contextAwareness.enabled=true --set contextAwareness.configFrom.secret=s --set secrets.rabbitmqPassword=x \
+  --set ltaSharp.enabled=true --set ltaArch.enabled=true --set whatIfUi.enabled=true --set whatIfApi.enabled=true --set whatIfGateway.enabled=true \
+  --set secrets.postgresPassword=x --set secrets.whatIfJwtSecret=y --set whatIfApi.publicUrl=http://w --set whatIfGateway.env.OLLAMA_URL=http://o \
+  --set semanticBus.enabled=true --set 'kafka.topics={t 1}')"
+badnames="$(grep -oE '(^  name: |^        - name: |app.kubernetes.io/name: )[^,} ]+' <<<"$all" | sed -E 's/.*: //' | grep -E '[A-Z]' | sort -u)"
+[ -z "$badnames" ] && ok "every Kubernetes name is lowercase" || fail "every Kubernetes name is lowercase" "$badnames"
+assert_has "adapter Service is ai4work-sws-adapter" "$all" "name: ai4work-sws-adapter"
+assert_has "gateway reaches the API Service" "$all" 'value: "ai4work-what-if-api:8000"'
+assert_has "gateway reaches the UI Service" "$all" 'value: "ai4work-what-if-ui:80"'
+grep -qE "^ +securityContext: \{fsGroup: 1000\}( |$)" <<<"$all" && ok "Kafka volume writable by its user (uid 1000)" || fail "Kafka volume writable by its user (uid 1000)"
+
+finish

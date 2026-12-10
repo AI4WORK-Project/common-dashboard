@@ -1,0 +1,9 @@
+# ARCH hybrid planner: verified task plans, plan adaptation and plan explanations.
+# UI and API at http://localhost:${LTA_ARCH_PORT}.
+services:
+  lta-arch:
+    image: ghcr.io/ai4work-project/lta-arch:${LTA_ARCH_TAG}
+    profiles: [lta-arch]
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LTA_ARCH_PORT}:8001"  # the container listens on 8001, like lta-sharp; the host port differs

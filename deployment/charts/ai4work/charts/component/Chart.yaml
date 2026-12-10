@@ -1,0 +1,5 @@
+apiVersion: v2
+name: component
+description: One AI4Work component (Deployment, Service, optional storage and Ingress). Used once per component through aliases.
+type: application
+version: 0.1.0

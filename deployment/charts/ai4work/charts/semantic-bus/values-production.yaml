@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Example production overlay. Layer on top of values.yaml:
+#
+#   helm install semantic-bus deploy/helm/semantic-bus \
+#     -f deploy/helm/semantic-bus/values.yaml \
+#     -f deploy/helm/semantic-bus/values-production.yaml \
+#     --set image.repository=<your-registry>/ai4work-semantic-bus-pipeline \
+#     --set image.tag=<released-version> \
+#     --set kafka.bootstrapServers=<cluster-bootstrap>:9092 \
+#     --set kafka.existingSecret=<secret-with-kafka-properties>
+#
+# Every value here is a starting point, not a benchmarked recommendation —
+# resource sizing in particular is still pending the P2 benchmark (spec §8.1,
+# Q6). See docs/PRODUCTION.md for the reasoning behind each section.
+
+image:
+  pullPolicy: IfNotPresent
+
+# Set to the busiest source topic's partition count once known (§7). 3 is a
+# placeholder that also satisfies the podDisruptionBudget below.
+replicaCount: 3
+
+kafka:
+  autoOffsetReset: "latest"      # never replay history into semantic topics on a fresh deploy
+  processingGuarantee: "at_least_once"
+  # existingSecret: "semantic-bus-kafka-client"   # set at install time or here once known
+  # existingSecretKey: "kafka.properties"
+
+resources:
+  requests:
+    cpu: "1"
+    memory: "1Gi"
+  limits:
+    cpu: "2"
+    memory: "2Gi"
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
+
+metrics:
+  scrapeAnnotations: false   # the ServiceMonitor covers discovery
+
+prometheusRule:
+  enabled: true
+
+grafanaDashboard:
+  enabled: true
+
+output:
+  jsonldPretty: false
+  maxRecordBytes: 1000000
+
+networkPolicy:
+  enabled: true
+
+# labelSelector must match app.kubernetes.io/name on the pod, which is the
+# Helm *release name* (see templates/_helpers.tpl) — "semantic-bus" here
+# matches the `helm install semantic-bus ...` example above; change both
+# together if you install under a different release name.
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: semantic-bus
+
+priorityClassName: ""   # set to your cluster's convention for stream-processing workloads, if any

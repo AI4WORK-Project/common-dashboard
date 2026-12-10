@@ -1,0 +1,15 @@
+apiVersion: v2
+name: ai4work
+description: AI4Work components on Kubernetes. Turn components on with <component>.enabled in your values file.
+type: application
+version: 0.1.0
+dependencies:
+  - {name: component, version: 0.1.0, alias: sws, condition: sws.enabled}
+  - {name: component, version: 0.1.0, alias: swsAdapter, condition: swsAdapter.enabled}
+  - {name: component, version: 0.1.0, alias: contextAwareness, condition: contextAwareness.enabled}
+  - {name: component, version: 0.1.0, alias: ltaSharp, condition: ltaSharp.enabled}
+  - {name: component, version: 0.1.0, alias: ltaArch, condition: ltaArch.enabled}
+  - {name: component, version: 0.1.0, alias: whatIfUi, condition: whatIfUi.enabled}
+  - {name: component, version: 0.1.0, alias: whatIfApi, condition: whatIfApi.enabled}
+  - {name: component, version: 0.1.0, alias: whatIfGateway, condition: whatIfGateway.enabled}
+  - {name: ai4work-semantic-bus, version: 0.2.0, alias: semanticBus, condition: semanticBus.enabled}

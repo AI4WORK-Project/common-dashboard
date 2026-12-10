@@ -1,0 +1,6 @@
+{{- /* Settings a component cannot run without: fail at install time, not at runtime. */ -}}
+{{- if .Values.sws.enabled }}{{ $_ := required "sws.configFrom.configMap is required: create a ConfigMap from your SWS scenario files (docs/kubernetes.md)" .Values.sws.configFrom.configMap }}{{ end }}
+{{- if .Values.swsAdapter.enabled }}{{ $_ := required "swsAdapter.env.SPRING_PROFILES_ACTIVE is required (the scenario profile)" .Values.swsAdapter.env.SPRING_PROFILES_ACTIVE }}{{ end }}
+{{- if .Values.contextAwareness.enabled }}{{ $_ := required "contextAwareness.configFrom.secret is required: create a Secret from your context-awareness config (docs/kubernetes.md)" .Values.contextAwareness.configFrom.secret }}{{ end }}
+{{- if .Values.whatIfApi.enabled }}{{ $_ := required "whatIfApi.publicUrl is required (the address people open in their browser)" .Values.whatIfApi.publicUrl }}{{ end }}
+{{- if .Values.whatIfGateway.enabled }}{{ $_ := required "whatIfGateway.env.OLLAMA_URL is required (where your Ollama runs)" .Values.whatIfGateway.env.OLLAMA_URL }}{{ end }}

@@ -1,0 +1,102 @@
+# AI4Work on Kubernetes. Every component is off; turn on what you need in your own
+# values file (start from values-example.yaml). Install one release per namespace:
+# the shared brokers use fixed names (ai4work-kafka, ai4work-rabbitmq, ai4work-postgres).
+
+# Secrets: set them in a values file you keep outside Git, or with --set.
+# Each one is required only when a component that uses it is enabled.
+secrets:
+  rabbitmqPassword: ""     # contextAwareness
+  postgresPassword: ""     # whatIfApi
+  whatIfJwtSecret: ""      # whatIfApi
+
+# --- Shared brokers (started automatically with the components that need them) ---
+kafka:
+  image: apache/kafka:4.3.2
+  storage: 5Gi
+  # Topics created after install/upgrade: "<name> <partitions> [key=value ...]", like kafka-topics.txt
+  topics: []
+rabbitmq:
+  image: rabbitmq:4.2.1-management-alpine
+  user: ai4work
+  storage: 1Gi
+postgres:
+  image: postgres:18.1
+  storage: 5Gi
+
+# --- Components ---------------------------------------------------------------
+# Semantic message bus: the chart from the semantic-message-bus repo (charts/semantic-bus).
+# All of its settings can be set here; see its values.yaml.
+semanticBus:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline, tag: PENDING}
+  kafka:
+    bootstrapServers: "ai4work-kafka:9092"
+
+sws:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/sliding-work-sharing, tag: "1.2.0"}
+  port: 8080
+  nodeSelector: {kubernetes.io/arch: amd64}   # only amd64 images are published
+  # Your SWS scenario files: kubectl create configmap sws-config --from-file=<your sws folder>
+  configFrom: {configMap: "", mountPath: /config}
+  args: ["--spring.config.location=file:/config/application-default.yml"]
+
+swsAdapter:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/pilot-to-sws-adapter, tag: "1.0.0-pre.1"}
+  port: 8081
+  env:
+    SWS_URL: "http://{{ .Release.Name }}-sws:8080"
+    SPRING_PROFILES_ACTIVE: ""   # required: one of logistics-real-time-adaption, healthcare-shift-replacement, education-course-adjustment, recommendation-review
+
+contextAwareness:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/context-awareness/context-extraction, tag: PENDING}
+  port: 8080
+  # Your rendered config (with credentials) as a Secret:
+  # kubectl create secret generic context-awareness-config --from-file=<folder>
+  configFrom: {secret: "", mountPath: /opt/context-extraction/config}
+  command: ["java", "-Djava.security.egd=file:/dev/./urandom", "-cp", "app/libs/*:app/resources:app/classes", "org.eclipse.opensmartclide.contexthandling.ServiceMain"]
+
+ltaSharp:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/lta-sharp, tag: PENDING}
+  port: 8001
+  nodeSelector: {kubernetes.io/arch: amd64}
+  env: {PRISM_JAVAMAXMEM: 8g}
+  persistence: {enabled: true, size: 5Gi, mountPath: /var/lib/sharp/uploads}
+  resources: {requests: {memory: 10Gi}}
+
+ltaArch:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/lta-arch, tag: PENDING}
+  port: 8001
+
+whatIfUi:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/what-if-tool-ui, tag: PENDING}
+  port: 80
+  env: {BACKEND_API_URL: /api, OLLAMA_API_URL: /ollama/api}
+
+whatIfApi:
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/what-if-tool-backend, tag: PENDING}
+  port: 8000
+  publicUrl: ""   # the address people type in their browser, e.g. https://whatif.example.org
+  env:
+    PORT: "8000"
+    SERVER_URL: "{{ .Values.publicUrl }}"
+    APP_BASE_URL: "{{ .Values.publicUrl }}"
+    API_BASE_URL: "{{ .Values.publicUrl }}"
+  secretEnv: {DATABASE_URL: whatIfDatabaseUrl, JWT_SECRET: whatIfJwtSecret}
+
+whatIfGateway:
+  enabled: false
+  image: {repository: nginx, tag: 1.29.3-alpine}
+  port: 80
+  env:
+    OLLAMA_URL: ""   # where your Ollama runs, e.g. http://ollama.ai-tools:11434
+    WHATIF_API_UPSTREAM: "{{ .Release.Name }}-what-if-api:8000"
+    WHATIF_UI_UPSTREAM: "{{ .Release.Name }}-what-if-ui:80"
+    NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$
+  configFrom: {configMap: "{{ .Release.Name }}-what-if-gateway", mountPath: /etc/nginx/templates}
