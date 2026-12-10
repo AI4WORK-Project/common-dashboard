@@ -79,4 +79,10 @@ for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-
 done
 assert_rendered_contains_with "lta-arch" "BIND_ADDRESS=0.0.0.0" '"host_ip": "0.0.0.0"'
 
+# Final review: the gateway's upstreams are settings shared with Helm
+assert_rendered_contains "what-if-tool" '"WHATIF_API_UPSTREAM": "what-if-api:8000"'
+assert_rendered_contains "what-if-tool" '"WHATIF_UI_UPSTREAM": "what-if-ui:80"'
+grep -q 'what-if-api:8000\|what-if-ui:80' charts/ai4work/files/what-if-gateway.conf.template \
+  && fail "gateway template has no hard-coded upstream hosts" || ok "gateway template has no hard-coded upstream hosts"
+
 finish

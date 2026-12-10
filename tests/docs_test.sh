@@ -47,4 +47,6 @@ ok "docs mention every .env variable (failures listed above)"
 for f in docs/choosing-components.md docs/pilot-configuration.md docs/kubernetes.md docs/images-and-access.md docs/versions.md docs/troubleshooting.md docs/upgrading.md docs/adding-a-component.md; do
   [ -f "$f" ] && ok "$f exists" || fail "$f exists"
 done
+grep -q "ai4work-rabbitmq" docs/kubernetes.md && ok "K8s docs name the RabbitMQ Service for context awareness" || fail "K8s docs name the RabbitMQ Service for context awareness"
+grep -q 'gitlab\\.unparallel' tests/guard_test.sh && fail "guard does not spell out an internal host" || ok "guard does not spell out an internal host"
 finish

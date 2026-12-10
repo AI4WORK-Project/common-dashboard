@@ -96,5 +96,7 @@ whatIfGateway:
   port: 80
   env:
     OLLAMA_URL: ""   # where your Ollama runs, e.g. http://ollama.ai-tools:11434
-    NGINX_ENVSUBST_FILTER: ^OLLAMA_URL$
+    WHATIF_API_UPSTREAM: "{{ .Release.Name }}-what-if-api:8000"
+    WHATIF_UI_UPSTREAM: "{{ .Release.Name }}-what-if-ui:80"
+    NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$
   configFrom: {configMap: "{{ .Release.Name }}-what-if-gateway", mountPath: /etc/nginx/templates}

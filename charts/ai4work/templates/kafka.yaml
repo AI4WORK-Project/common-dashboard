@@ -37,6 +37,7 @@ spec:
     metadata:
       labels: {app.kubernetes.io/name: kafka, app.kubernetes.io/instance: {{ .Release.Name }}}
     spec:
+      securityContext: {fsGroup: 1000}  # the image runs as uid/gid 1000; makes the data volume writable
       containers:
         - name: kafka
           image: {{ .Values.kafka.image }}

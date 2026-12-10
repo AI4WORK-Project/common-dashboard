@@ -20,7 +20,7 @@ spec:
       nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
-        - name: {{ .Chart.Name }}
+        - name: {{ include "component.name" . }}
           image: "{{ required (printf "%s.image.repository is required" .Chart.Name) .Values.image.repository }}:{{ required (printf "%s.image.tag is required" .Chart.Name) .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           {{- with .Values.command }}

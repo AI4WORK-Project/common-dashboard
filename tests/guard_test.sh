@@ -4,7 +4,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 rc=0
 # Copyright notices of vendored MIT code (SPDX-FileCopyrightText) must be kept and are allowed.
-hits="$(git grep -nIiE --untracked 'unparallel|gitlab\.unparallel|registry\.gitlab|token=[A-Za-z0-9_-]{8,}|password=[^$&{"<\\[:space:]]' -- . ':!tests/' | grep -v 'SPDX-FileCopyrightText:')"
+hits="$(git grep -nIiE --untracked 'unparallel|registry\.gitlab|token=[A-Za-z0-9_-]{8,}|password=[^$&{"<\\[:space:]]' -- . ':!tests/' | grep -v 'SPDX-FileCopyrightText:')"
 if [ -n "$hits" ]; then
   echo "$hits"; echo "FAIL - internal reference or literal secret found (lines above)"; rc=1
 else echo "ok   - no internal references or literal secrets"; fi

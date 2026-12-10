@@ -36,7 +36,9 @@ services:
     depends_on: [what-if-ui, what-if-api]
     environment:
       OLLAMA_URL: ${OLLAMA_URL}
-      NGINX_ENVSUBST_FILTER: ^OLLAMA_URL$$  # only this variable is filled in; nginx's own $$vars stay
+      WHATIF_API_UPSTREAM: what-if-api:8000
+      WHATIF_UI_UPSTREAM: what-if-ui:80
+      NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$$  # nginx's own $$vars stay
     extra_hosts:
       - host.docker.internal:host-gateway  # lets Linux reach an Ollama running on the host
     volumes:

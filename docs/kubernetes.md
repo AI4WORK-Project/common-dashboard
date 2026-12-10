@@ -25,9 +25,10 @@ SWS scenario files:
 kubectl -n ai4work create configmap sws-config --from-file=./config/sws
 ```
 
-Context-awareness config: on Kubernetes there is no automatic fill-in step, so fill in
-the password and token yourself in a copy outside the repository, then store the whole
-folder as a Secret:
+Context-awareness config: on Kubernetes there is no automatic fill-in step. In a copy
+outside the repository, fill in the RabbitMQ user, password and token yourself, and change
+`server=rabbitmq` to `server=ai4work-rabbitmq` (the RabbitMQ Service name on Kubernetes).
+Then store the whole folder as a Secret:
 
 ```bash
 kubectl -n ai4work create secret generic context-awareness-config --from-file=/path/to/rendered/context-awareness

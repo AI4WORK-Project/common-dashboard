@@ -55,4 +55,17 @@ assert_eq "Kafka is fenced by a NetworkPolicy" "$(count_kind NetworkPolicy "$(re
 assert_has "only this release's pods may reach Kafka" "$out" "name: ai4work-kafka-allow-release"
 assert_render_fails "bus without topics fails" "kafka.topics is required" --set semanticBus.enabled=true
 
+# Final review fixes
+all="$(render --set sws.enabled=true --set sws.configFrom.configMap=c --set swsAdapter.enabled=true --set swsAdapter.env.SPRING_PROFILES_ACTIVE=p \
+  --set contextAwareness.enabled=true --set contextAwareness.configFrom.secret=s --set secrets.rabbitmqPassword=x \
+  --set ltaSharp.enabled=true --set ltaArch.enabled=true --set whatIfUi.enabled=true --set whatIfApi.enabled=true --set whatIfGateway.enabled=true \
+  --set secrets.postgresPassword=x --set secrets.whatIfJwtSecret=y --set whatIfApi.publicUrl=http://w --set whatIfGateway.env.OLLAMA_URL=http://o \
+  --set semanticBus.enabled=true --set 'kafka.topics={t 1}')"
+badnames="$(grep -oE '(^  name: |^        - name: |app.kubernetes.io/name: )[^,} ]+' <<<"$all" | sed -E 's/.*: //' | grep -E '[A-Z]' | sort -u)"
+[ -z "$badnames" ] && ok "every Kubernetes name is lowercase" || fail "every Kubernetes name is lowercase" "$badnames"
+assert_has "adapter Service is ai4work-sws-adapter" "$all" "name: ai4work-sws-adapter"
+assert_has "gateway reaches the API Service" "$all" 'value: "ai4work-what-if-api:8000"'
+assert_has "gateway reaches the UI Service" "$all" 'value: "ai4work-what-if-ui:80"'
+grep -qE "^ +securityContext: \{fsGroup: 1000\}( |$)" <<<"$all" && ok "Kafka volume writable by its user (uid 1000)" || fail "Kafka volume writable by its user (uid 1000)"
+
 finish
