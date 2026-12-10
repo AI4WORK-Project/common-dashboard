@@ -32,3 +32,16 @@ jobs:
           version: v3.18.4
       - name: Helm chart
         run: bash tests/helm_test.sh
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: static
+    env:
+      GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to ghcr.io (only while some images are private)
+        if: ${{ env.GHCR_READ_TOKEN != '' }}
+        run: echo "$GHCR_READ_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Start real containers and check them
+        run: bash tests/smoke_test.sh
