@@ -2,4 +2,10 @@
 # set COMPOSE_PROFILES in .env (see docs/choosing-components.md).
 name: ai4work
 
-include: []
+include:
+  - path: infra/kafka.yaml
+    project_directory: .  # resolve CONFIG_DIR and other relative paths from the repo root
+  - path: infra/rabbitmq.yaml
+    project_directory: .  # resolve CONFIG_DIR and other relative paths from the repo root
+  - path: infra/postgres.yaml
+    project_directory: .  # resolve CONFIG_DIR and other relative paths from the repo root
