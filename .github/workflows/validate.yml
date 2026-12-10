@@ -1,0 +1,22 @@
+name: validate
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker Compose >= 2.20 (needed for include:)
+        run: |
+          v="$(docker compose version --short)"; echo "compose $v"
+          [ "$(printf '%s\n2.20.0\n' "${v#v}" | sort -V | head -1)" = "2.20.0" ]
+      - name: Confidentiality guard
+        run: bash tests/guard_test.sh
+      - name: Compose configuration
+        run: bash tests/compose_test.sh
