@@ -1,0 +1,24 @@
+# Sliding Work Sharing (SWS): decision support on how much autonomy a machine gets.
+# Reads ${CONFIG_DIR}/sws/application-${SWS_SCENARIO}.yml (one file per scenario).
+services:
+  sws:
+    image: ghcr.io/ai4work-project/sliding-work-sharing:${SWS_TAG}
+    platform: linux/amd64  # only amd64 is published; Apple Silicon runs it emulated
+    profiles: [sws, sws-adapter]  # the adapter needs SWS, so selecting it starts SWS too
+    restart: unless-stopped
+    volumes:
+      - ${CONFIG_DIR}/sws:/config:ro
+    environment:
+      SWS_SCENARIO: ${SWS_SCENARIO}
+      CONFIG_DIR_HINT: ${CONFIG_DIR}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        f="/config/application-$${SWS_SCENARIO}.yml"
+        if [ ! -f "$$f" ]; then
+          echo "sws: $${CONFIG_DIR_HINT}/sws/application-$${SWS_SCENARIO}.yml not found (see docs/pilot-configuration.md)" >&2
+          exit 1
+        fi
+        exec java -jar /app/sliding-work-sharing.jar --spring.config.location=file:/config/application-$${SWS_SCENARIO}.yml
+    ports:
+      - "${SWS_PORT}:8080"

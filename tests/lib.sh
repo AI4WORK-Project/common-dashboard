@@ -36,8 +36,13 @@ assert_config_fails() { # <profiles> "<VAR=value ...>" <expected substring>
   if [ $rc -ne 0 ] && [[ "$out" == *"$3"* ]]; then ok "[$1] with $2 fails: $3"
   else fail "[$1] with $2 fails: $3" "rc=$rc out=$(echo "$out" | tail -2)"; fi
 }
-assert_rendered_contains() { # <profiles> <fixed string>
-  local out; out="$(dc "$1" config 2>&1)"
+assert_config_ok() { # <profiles> "<VAR=value ...>"
+  local out rc
+  out="$(env $2 bash -c "$(declare -f dc); dc '$1' config --services" 2>&1)"; rc=$?
+  [ $rc -eq 0 ] && ok "[$1] with $2 is valid" || fail "[$1] with $2 is valid" "$(echo "$out" | tail -1)"
+}
+assert_rendered_contains() { # <profiles> <fixed string>, matched against single-line JSON output
+  local out; out="$(dc "$1" config --format json 2>&1)"
   [[ "$out" == *"$2"* ]] && ok "[$1] renders: $2" || fail "[$1] renders: $2"
 }
 finish() { echo "# $PASSES passed, $FAILS failed"; [ $FAILS -eq 0 ]; }

@@ -1,0 +1,14 @@
+# Pilot-to-SWS adapter: turns a scenario's own input format into SWS API calls and back.
+services:
+  sws-adapter:
+    image: ghcr.io/ai4work-project/pilot-to-sws-adapter:${SWS_ADAPTER_TAG}
+    profiles: [sws-adapter]
+    restart: unless-stopped
+    depends_on: [sws]
+    environment:
+      SWS_URL: http://sws:8080
+      SPRING_PROFILES_ACTIVE: ${SWS_ADAPTER_PROFILE:-}
+    # Checked at start so the setting is only required when the adapter runs.
+    entrypoint: ["sh", "-c", "[ -n \"$$SPRING_PROFILES_ACTIVE\" ] || { echo 'sws-adapter: SWS_ADAPTER_PROFILE must be set in .env' >&2; exit 1; }; exec java -jar /app/sws-adapter.jar"]
+    ports:
+      - "${SWS_ADAPTER_PORT}:8081"

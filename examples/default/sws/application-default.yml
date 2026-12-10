@@ -1,0 +1,9 @@
+# Sample scenario from the public sliding-work-sharing repo
+# (src/main/resources/application-logistics.yml), with the rules path pointing at /config.
+# This is the configuration for the Logistics demonstration scenario
+application-scenario-config:
+  fclRulesFilePath: /config/TruckSchedulingSlidingDecisionRules.fcl
+  decisionResultsDescription:
+    autonomousReprioritization: "AI can reschedule without human involvement"
+    informHuman: "Human has to be informed about AI's rescheduling"
+    requireHumanApproval: "Human has to decide without AI support"

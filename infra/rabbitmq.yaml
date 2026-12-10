@@ -7,7 +7,9 @@ services:
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-}
+    # Checked at start (not with :?) so the secret is only required when RabbitMQ runs.
+    entrypoint: ["sh", "-c", "[ -n \"$$RABBITMQ_DEFAULT_PASS\" ] || { echo 'rabbitmq: RABBITMQ_PASSWORD must be set in .env' >&2; exit 1; }; exec docker-entrypoint.sh rabbitmq-server"]
     ports:
       - "${RABBITMQ_PORT}:5672"
       - "${RABBITMQ_MGMT_PORT}:15672"

@@ -9,11 +9,26 @@ assert_has_services "semantic-bus" "kafka kafka-topics"
 assert_has_services "context-awareness" "rabbitmq"
 assert_has_services "what-if-tool" "postgres"
 assert_lacks_services "sws" "kafka kafka-topics rabbitmq postgres"
-assert_config_fails "context-awareness" "RABBITMQ_PASSWORD=" "RABBITMQ_PASSWORD must be set"
-assert_config_fails "what-if-tool" "POSTGRES_PASSWORD=" "POSTGRES_PASSWORD must be set"
+# A secret is only required by the component that uses it (Compose interpolates every
+# service, so the check runs when the container starts, not in `config`).
+assert_config_ok "semantic-bus" "RABBITMQ_PASSWORD= POSTGRES_PASSWORD= SWS_ADAPTER_PROFILE="
+assert_rendered_contains "context-awareness" "RABBITMQ_PASSWORD must be set in .env"
+assert_rendered_contains "what-if-tool" "POSTGRES_PASSWORD must be set in .env"
 assert_rendered_contains "semantic-bus" "EXTERNAL://localhost:9094"
-assert_rendered_contains "semantic-bus" "published: \"9094\""
+assert_rendered_contains "semantic-bus" '"published": "9094"'
 # relative CONFIG_DIR resolves from the repo root, not from infra/
-assert_rendered_contains "semantic-bus" "source: $ROOT/examples/default"
+assert_rendered_contains "semantic-bus" "\"source\": \"$ROOT/examples/default"
+
+# Task 3: SWS and adapter; selecting the adapter brings SWS
+assert_services "sws" "sws"
+assert_services "sws-adapter" "sws sws-adapter"
+assert_rendered_contains "sws-adapter" '"SWS_URL": "http://sws:8080"'
+assert_rendered_contains "sws-adapter" '"SPRING_PROFILES_ACTIVE": "logistics-real-time-adaption"'
+assert_rendered_contains "sws" '"SWS_SCENARIO": "default"'
+assert_rendered_contains "sws" '--spring.config.location=file:/config/application-$${SWS_SCENARIO}.yml'
+assert_rendered_contains "sws" '"published": "8080"'
+assert_rendered_contains "sws" '"platform": "linux/amd64"'  # image is amd64-only
+assert_rendered_contains "sws-adapter" '"published": "8081"'
+assert_rendered_contains "sws-adapter" "SWS_ADAPTER_PROFILE must be set in .env"
 
 finish
