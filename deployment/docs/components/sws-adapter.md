@@ -1,0 +1,22 @@
+# Pilot-to-SWS adapter
+
+Receives a scenario's own input data, converts it to the generic SWS API, calls SWS and
+converts the answer back.
+
+| | |
+|---|---|
+| Profile | `sws-adapter` (starts `sws` too) |
+| Image | `ghcr.io/ai4work-project/pilot-to-sws-adapter:<SWS_ADAPTER_TAG>` |
+| Address | http://localhost:8081 (`SWS_ADAPTER_PORT`) |
+| Settings | `SWS_ADAPTER_PROFILE`: `logistics-real-time-adaption`, `healthcare-shift-replacement`, `education-course-adjustment` or `recommendation-review` |
+| Talks to | SWS at `http://sws:8080` inside the stack |
+
+The SWS scenario (`SWS_SCENARIO`) and the adapter profile must describe the same
+scenario.
+
+## Known limits
+
+- The adapter's image is private until its repository is public; see
+  [images-and-access.md](../images-and-access.md).
+- If `SWS_ADAPTER_PROFILE` is empty the adapter stops at start and says so in
+  `docker compose logs sws-adapter`.

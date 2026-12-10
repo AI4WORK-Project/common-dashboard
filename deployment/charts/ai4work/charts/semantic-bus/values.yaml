@@ -1,0 +1,169 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Defaults for the AI4Work semantic bus pipeline (spec SEM-01 §7).
+# These are dev/staging-safe defaults. For a production cluster, layer
+# values-production.yaml on top (helm install ... -f values.yaml -f values-production.yaml)
+# rather than editing this file — see docs/PRODUCTION.md.
+
+image:
+  repository: ai4work/semantic-bus-pipeline
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Instance count must not exceed the partition count of the busiest source
+# topic (§7); Kafka Streams assigns partitions across instances itself.
+# Not autoscaled: HPA on CPU/memory does not help a partition-bound consumer
+# group, and scaling past the partition count leaves instances permanently idle.
+replicaCount: 1
+
+kafka:
+  bootstrapServers: "kafka:9092"
+  autoOffsetReset: "latest"
+  processingGuarantee: "at_least_once"
+
+  # Security (mTLS/SASL) and any other Kafka client property this chart has
+  # no opinion about (spec §9). Both are optional and additive:
+  #  - existingSecret: a Secret containing a Java properties file (e.g.
+  #    security.protocol, sasl.mechanism, sasl.jaas.config, ssl.truststore.*)
+  #    mounted read-only and pointed at via SEMBUS_KAFKA_PROPERTIES_FILE.
+  #  - extraProperties: individual Kafka properties (dotted names) rendered
+  #    as SEMBUS_KAFKA_<UPPER_SNAKE> env vars — convenient for one or two
+  #    non-secret overrides without a Secret.
+  # See docs/PRODUCTION.md for a worked SASL_SSL example.
+  existingSecret: ""
+  existingSecretKey: "kafka.properties"
+  extraProperties: {}
+
+streamThreads: 1
+
+output:
+  # Pretty JSON-LD is about twice the size of compact JSON-LD (a real
+  # 500-order FBK schedule: 328 KB vs 156 KB, docs/findings.md F5). Keep it for
+  # debugging only.
+  jsonldPretty: false
+  # Largest record the pipeline will produce. A larger semantic document is
+  # dead-lettered with a reason, and a dead-letter envelope degrades rather
+  # than grow past it (runbooks/dead-letter-replay.md). Raising it also needs
+  # max.message.bytes on the semantic and dead-letter topics; the pipeline
+  # raises its own producer max.request.size to match.
+  maxRecordBytes: 1000000
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "768Mi"
+  limits:
+    cpu: "2"
+    memory: "1536Mi"
+
+adminPort: 8080
+
+# Artefacts are pinned per release (S10). "baked" assumes the image already
+# contains /artefacts (this chart's default Dockerfile does); "configMap"
+# mounts a versioned ConfigMap instead, built from the same artefacts tree
+# by CI, for environments that redeploy artefacts without rebuilding the image.
+artefacts:
+  source: baked   # baked | configMap
+  configMapName: ""
+
+# Kafka Streams closes gracefully with up to a 30s timeout (Main.java); give
+# the pod room to actually finish that before Kubernetes sends SIGKILL.
+terminationGracePeriodSeconds: 60
+
+# maxUnavailable: 0 means a rolling upgrade never drops available capacity,
+# at the cost of briefly running old+new pods side by side — which is exactly
+# the mixed-version window S10/S11 are designed for (ontology/mapping/shapes
+# version travels in message headers so this is safe).
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+
+startupProbe:
+  enabled: true
+  failureThreshold: 30
+  periodSeconds: 5
+
+readinessProbe:
+  initialDelaySeconds: 10
+  periodSeconds: 10
+
+livenessProbe:
+  initialDelaySeconds: 15
+  periodSeconds: 15
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+# Kafka Streams needs a writable state dir even though this topology holds no
+# stores (the RocksDB temp/lock files it still creates); readOnlyRootFilesystem
+# above needs this emptyDir to give it one.
+stateVolume:
+  enabled: true
+  sizeLimit: "512Mi"
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+serviceMonitor:
+  enabled: false
+  namespace: ""
+  interval: 30s
+  labels: {}
+
+metrics:
+  # prometheus.io/* pod annotations, for annotation-based discovery.
+  scrapeAnnotations: true
+
+# Alerts on the §8.4 signals (needs the Prometheus Operator CRDs).
+prometheusRule:
+  enabled: false
+  namespace: ""
+  labels: {}
+  # Share of consumed records dead-lettered over 15 minutes.
+  deadLetterRatioWarning: 0.05
+  # Largest partition lag on any source topic, in records.
+  consumerLagWarning: 1000
+  # p99 of map + validate, in seconds (P2 benchmark: ~35 ms warm for one schedule).
+  latencyP99Warning: 2
+
+# A Grafana dashboard as a ConfigMap, picked up by the Grafana sidecar
+# (the label below is the kube-prometheus-stack default).
+grafanaDashboard:
+  enabled: false
+  namespace: ""
+  labels:
+    grafana_dashboard: "1"
+
+networkPolicy:
+  enabled: false
+  # Ports the pod may reach outbound. Kafka is required; DNS is required for
+  # service discovery (allowed unconditionally by the template). The optional
+  # triplestore sink (P4) and any scraper add their own rules if deployed.
+  kafkaPorts: [9092, 9093]
+
+podAnnotations: {}
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Spreads replicas across nodes/zones so a single node/zone loss doesn't take
+# out every instance of a route at once (spec §8.2, single-point-of-failure
+# mitigation). No-op at replicaCount: 1.
+topologySpreadConstraints: []

@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/lib.sh"
+
+# Task 1: nothing selected -> nothing runs
+assert_services "" ""
+
+# Task 2: shared brokers start only with the components that need them
+assert_has_services "semantic-bus" "kafka kafka-topics"
+assert_has_services "context-awareness" "rabbitmq"
+assert_has_services "what-if-tool" "postgres"
+assert_lacks_services "sws" "kafka kafka-topics rabbitmq postgres"
+# A secret is only required by the component that uses it (Compose interpolates every
+# service, so the check runs when the container starts, not in `config`).
+assert_config_ok "semantic-bus" "RABBITMQ_PASSWORD= POSTGRES_PASSWORD= SWS_ADAPTER_PROFILE="
+assert_rendered_contains "context-awareness" "RABBITMQ_PASSWORD must be set in .env"
+assert_rendered_contains "what-if-tool" "POSTGRES_PASSWORD must be set in .env"
+assert_rendered_contains "semantic-bus" "EXTERNAL://localhost:9094"
+assert_rendered_contains "semantic-bus" '"published": "9094"'
+# Security: brokers listen on localhost unless the site opens them; Kafka's external listener needs a login
+assert_rendered_contains "semantic-bus" '"host_ip": "127.0.0.1"'
+assert_rendered_contains "semantic-bus" "EXTERNAL:SASL_PLAINTEXT"
+assert_rendered_contains "semantic-bus" "external listener disabled"
+assert_rendered_contains "context-awareness" '"host_ip": "127.0.0.1"'
+# an .env without the bind settings must stay localhost-only (fail closed)
+assert_rendered_contains_with "semantic-bus" "BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
+assert_rendered_contains_with "context-awareness" "BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
+# relative CONFIG_DIR resolves from the repo root, not from infra/
+assert_rendered_contains "semantic-bus" "\"source\": \"$ROOT/examples/default"
+
+# Task 3: SWS and adapter; selecting the adapter brings SWS
+assert_services "sws" "sws"
+assert_services "sws-adapter" "sws sws-adapter"
+assert_rendered_contains "sws-adapter" '"SWS_URL": "http://sws:8080"'
+assert_rendered_contains "sws-adapter" '"SPRING_PROFILES_ACTIVE": "logistics-real-time-adaption"'
+assert_rendered_contains "sws" '"SWS_SCENARIO": "default"'
+assert_rendered_contains "sws" '--spring.config.location=file:/config/application-$${SWS_SCENARIO}.yml'
+assert_rendered_contains "sws" '"published": "8080"'
+assert_rendered_contains "sws" '"platform": "linux/amd64"'  # image is amd64-only
+assert_rendered_contains "sws-adapter" '"published": "8081"'
+assert_rendered_contains "sws-adapter" "SWS_ADAPTER_PROFILE must be set in .env"
+
+# Task 4: semantic bus waits for its topics
+assert_services "semantic-bus" "kafka kafka-topics semantic-bus"
+assert_rendered_contains "semantic-bus" '"SEMBUS_BOOTSTRAP_SERVERS": "kafka:9092"'
+assert_rendered_contains "semantic-bus" '"condition": "service_completed_successfully"'  # only the bus waits on the topics job
+assert_rendered_contains "semantic-bus" '"SEMBUS_ARTEFACTS_DIR": "/artefacts"'
+assert_rendered_contains "semantic-bus" '"target": "/site"'
+assert_rendered_contains "semantic-bus" '"published": "8082"'
+
+# Task 5: context awareness; credentials come from .env into a rendered config
+assert_services "context-awareness" "context-awareness context-awareness-config rabbitmq"
+assert_rendered_contains "context-awareness" "CONTEXT_AWARENESS_TOKEN must be set in .env"
+assert_rendered_contains "context-awareness" '"target": "/opt/context-extraction/config"'
+assert_config_ok "sws" "CONTEXT_AWARENESS_TOKEN="
+
+# Task 6: LTA planners; both can run together on different host ports
+assert_services "lta-sharp" "lta-sharp"
+assert_services "lta-arch" "lta-arch"
+assert_rendered_contains "lta-sharp,lta-arch" '"published": "8001"'
+assert_rendered_contains "lta-sharp,lta-arch" '"published": "8002"'
+assert_rendered_contains "lta-sharp" '"PRISM_JAVAMAXMEM": "8g"'
+assert_rendered_contains "lta-sharp" '"target": "/var/lib/sharp/uploads"'
+
+# Task 7: what-if tool behind its own gateway; only the gateway is published
+assert_services "what-if-tool" "postgres what-if-api what-if-gateway what-if-ui"
+assert_rendered_contains "what-if-tool" "WHATIF_JWT_SECRET must be set in .env"
+assert_rendered_contains "what-if-tool" '"DATABASE_URL": "postgres://ai4work:test-only@postgres:5432/ai4work"'
+assert_rendered_contains "what-if-tool" '"OLLAMA_URL": "http://host.docker.internal:11434"'
+assert_rendered_contains "what-if-tool" '"published": "8090"'
+n="$(dc what-if-tool config --format json | grep -c '"published"')"
+[ "$n" = "1" ] && ok "[what-if-tool] publishes exactly one port" || fail "[what-if-tool] publishes exactly one port" "got $n"
+assert_config_ok "sws" "WHATIF_JWT_SECRET="
+
+# Security: every published port listens on localhost unless BIND_ADDRESS opens it
+for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool; do
+  out="$(dc "$p" config --format json)"
+  pub="$(grep -c '"published"' <<<"$out")"; loc="$(grep -c '"host_ip": "127.0.0.1"' <<<"$out")"
+  [ "$pub" = "$loc" ] && ok "[$p] all $pub published ports on 127.0.0.1" || fail "[$p] all published ports on 127.0.0.1" "published=$pub localhost=$loc"
+done
+assert_rendered_contains_with "lta-arch" "BIND_ADDRESS=0.0.0.0" '"host_ip": "0.0.0.0"'
+
+# Final review: the gateway's upstreams are settings shared with Helm
+assert_rendered_contains "what-if-tool" '"WHATIF_API_UPSTREAM": "what-if-api:8000"'
+assert_rendered_contains "what-if-tool" '"WHATIF_UI_UPSTREAM": "what-if-ui:80"'
+grep -q 'what-if-api:8000\|what-if-ui:80' charts/ai4work/files/what-if-gateway.conf.template \
+  && fail "gateway template has no hard-coded upstream hosts" || ok "gateway template has no hard-coded upstream hosts"
+
+# An unreadable topics file (owner-only on Linux) is reported as such, not as missing
+assert_rendered_contains "semantic-bus" "is not readable inside the container"
+
+finish

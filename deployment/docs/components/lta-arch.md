@@ -1,0 +1,15 @@
+# ARCH planner
+
+Adaptive Robot–Human Collaboration: synthesises verified task plans, adapts them after
+deployment and explains them in the tone and detail a user prefers.
+
+| | |
+|---|---|
+| Profile | `lta-arch` |
+| Image | `ghcr.io/ai4work-project/lta-arch:<LTA_ARCH_TAG>` (no image published yet) |
+| Address | http://localhost:8002 (`LTA_ARCH_PORT`); the container itself uses 8001 |
+
+## Known limits
+
+- Its image build downloads EvoChecker from an outside repository; the published image
+  will contain it, so nothing is downloaded at deploy time.

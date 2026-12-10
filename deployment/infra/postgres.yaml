@@ -1,0 +1,22 @@
+# Postgres shipped with the stack (used by the what-if tool). Not exposed on the host.
+services:
+  postgres:
+    image: postgres:18.1
+    profiles: [what-if-tool]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ai4work
+      POSTGRES_DB: ai4work
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    # Checked at start (not with :?) so the secret is only required when Postgres runs.
+    entrypoint: ["sh", "-c", "[ -n \"$$POSTGRES_PASSWORD\" ] || { echo 'postgres: POSTGRES_PASSWORD must be set in .env' >&2; exit 1; }; exec docker-entrypoint.sh postgres"]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai4work -d ai4work"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:

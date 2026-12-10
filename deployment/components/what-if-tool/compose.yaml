@@ -1,0 +1,47 @@
+# What-if tool: compare alternative scenarios (education, yard logistics, kiosk logs).
+# One address for everything: http://localhost:${WHATIF_PORT}
+#   /         web app          /api/     backend          /ollama/  your Ollama (AI features)
+# Ollama runs outside this stack (by default on this machine, port 11434).
+services:
+  what-if-ui:
+    image: ghcr.io/ai4work-project/what-if-tool-ui:${WHATIF_TAG}
+    profiles: [what-if-tool]
+    restart: unless-stopped
+    environment:
+      # The web app calls these relative to the page, through the gateway.
+      BACKEND_API_URL: /api
+      OLLAMA_API_URL: /ollama/api
+
+  what-if-api:
+    image: ghcr.io/ai4work-project/what-if-tool-backend:${WHATIF_TAG}
+    profiles: [what-if-tool]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "8000"
+      DATABASE_URL: postgres://ai4work:${POSTGRES_PASSWORD:-}@postgres:5432/ai4work
+      JWT_SECRET: ${WHATIF_JWT_SECRET:-}
+      SERVER_URL: ${WHATIF_PUBLIC_URL}
+      APP_BASE_URL: ${WHATIF_PUBLIC_URL}
+      API_BASE_URL: ${WHATIF_PUBLIC_URL}
+    # Checked at start so the secret is only required when the what-if tool runs.
+    entrypoint: ["sh", "-c", "[ -n \"$$JWT_SECRET\" ] || { echo 'what-if-api: WHATIF_JWT_SECRET must be set in .env' >&2; exit 1; }; exec bun run start"]
+
+  what-if-gateway:
+    image: nginx:1.29.3-alpine
+    profiles: [what-if-tool]
+    restart: unless-stopped
+    depends_on: [what-if-ui, what-if-api]
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL}
+      WHATIF_API_UPSTREAM: what-if-api:8000
+      WHATIF_UI_UPSTREAM: what-if-ui:80
+      NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$$  # nginx's own $$vars stay
+    extra_hosts:
+      - host.docker.internal:host-gateway  # lets Linux reach an Ollama running on the host
+    volumes:
+      - ./charts/ai4work/files/what-if-gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WHATIF_PORT}:80"

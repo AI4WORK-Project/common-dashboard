@@ -1,0 +1,53 @@
+name: deployment
+on:
+  push:
+    branches: [main]
+    paths: ["deployment/**", ".github/workflows/deployment.yml"]
+  pull_request:
+    paths: ["deployment/**", ".github/workflows/deployment.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: deployment
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker Compose >= 2.20 (needed for include:)
+        run: |
+          v="$(docker compose version --short)"; echo "compose $v"
+          [ "$(printf '%s\n2.20.0\n' "${v#v}" | sort -V | head -1)" = "2.20.0" ]
+      - name: Confidentiality guard
+        run: bash tests/guard_test.sh
+      - name: Compose configuration
+        run: bash tests/compose_test.sh
+      - name: Documentation links and coverage
+        run: bash tests/docs_test.sh
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.4
+      - name: Helm chart
+        run: bash tests/helm_test.sh
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: static
+    env:
+      GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to ghcr.io (only while some images are private)
+        if: ${{ env.GHCR_READ_TOKEN != '' }}
+        run: echo "$GHCR_READ_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Start real containers and check them
+        run: bash tests/smoke_test.sh

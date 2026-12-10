@@ -1,0 +1,17 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "semantic-bus.fullname" . }}
+  labels:
+    {{- include "semantic-bus.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "semantic-bus.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: admin
+      port: {{ .Values.adminPort }}
+      targetPort: admin

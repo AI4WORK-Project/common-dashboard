@@ -1,0 +1,75 @@
+{{- if .Values.enabled }}
+{{- $name := include "component.fullname" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "component.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "component.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "component.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ include "component.name" . }}
+          image: "{{ required (printf "%s.image.repository is required" .Chart.Name) .Values.image.repository }}:{{ required (printf "%s.image.tag is required" .Chart.Name) .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.command }}
+          command: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.args }}
+          args: {{- tpl (toYaml .) $ | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.port }}
+          env:
+            {{- range $k, $v := .Values.env }}
+            - name: {{ $k }}
+              value: {{ tpl (toString $v) $ | quote }}
+            {{- end }}
+            {{- range $k, $v := .Values.secretEnv }}
+            - name: {{ $k }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-secrets
+                  key: {{ $v }}
+            {{- end }}
+          {{- with .Values.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            {{- if or .Values.configFrom.configMap .Values.configFrom.secret }}
+            - name: site-config
+              mountPath: {{ .Values.configFrom.mountPath }}
+              readOnly: true
+            {{- end }}
+            {{- if .Values.persistence.enabled }}
+            - name: data
+              mountPath: {{ .Values.persistence.mountPath }}
+            {{- end }}
+      volumes:
+        {{- if .Values.configFrom.configMap }}
+        - name: site-config
+          configMap:
+            name: {{ tpl .Values.configFrom.configMap $ }}
+        {{- else if .Values.configFrom.secret }}
+        - name: site-config
+          secret:
+            secretName: {{ tpl .Values.configFrom.secret $ }}
+        {{- end }}
+        {{- if .Values.persistence.enabled }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $name }}
+        {{- end }}
+{{- end }}

@@ -1,0 +1,37 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/}}
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "semantic-bus.fullname" . }}
+  labels:
+    {{- include "semantic-bus.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "semantic-bus.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only the admin port (health/metrics/artefacts) is served; nothing else
+    # listens on this pod, so scrapers/probes are the only expected ingress.
+    - ports:
+        - port: admin
+  egress:
+    # DNS — required for Kafka bootstrap and any other service discovery.
+    - to: []
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Kafka cluster.
+    - ports:
+        {{- range .Values.networkPolicy.kafkaPorts }}
+        - port: {{ . }}
+        {{- end }}
+{{- end }}

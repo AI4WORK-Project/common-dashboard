@@ -1,0 +1,46 @@
+{{- if .Values.whatIfApi.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai4work-postgres
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: postgres, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports:
+    - {name: postgres, port: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ai4work-postgres
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  serviceName: ai4work-postgres
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: postgres, app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: postgres, app.kubernetes.io/instance: {{ .Release.Name }}}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          env:
+            - {name: POSTGRES_USER, value: ai4work}
+            - {name: POSTGRES_DB, value: ai4work}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Release.Name }}-secrets, key: postgresPassword}}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, ai4work, -d, ai4work]}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: {{ .Values.postgres.storage }}}}
+{{- end }}

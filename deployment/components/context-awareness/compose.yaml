@@ -1,0 +1,49 @@
+# Context awareness: monitors data sources and publishes context events to RabbitMQ.
+# Config comes from ${CONFIG_DIR}/context-awareness. Files ending in .template have
+# ${VARIABLES} filled in from .env at start (so passwords stay out of config files);
+# other files are copied as they are.
+services:
+  context-awareness-config:
+    image: alpine:3.22
+    profiles: [context-awareness]
+    volumes:
+      - ${CONFIG_DIR}/context-awareness:/in:ro
+      - context-awareness-config:/out
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-}
+      CONTEXT_AWARENESS_TOKEN: ${CONTEXT_AWARENESS_TOKEN:-}
+      CONFIG_DIR_HINT: ${CONFIG_DIR}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        [ -n "$$CONTEXT_AWARENESS_TOKEN" ] || { echo 'context-awareness: CONTEXT_AWARENESS_TOKEN must be set in .env' >&2; exit 1; }
+        [ -n "$$RABBITMQ_PASSWORD" ] || { echo 'context-awareness: RABBITMQ_PASSWORD must be set in .env' >&2; exit 1; }
+        ls /in/*.xml* >/dev/null 2>&1 || { echo "context-awareness: no config files in $${CONFIG_DIR_HINT}/context-awareness (see docs/pilot-configuration.md)" >&2; exit 1; }
+        apk add --no-cache -q gettext
+        find /out -mindepth 1 -delete
+        cd /in
+        for f in *; do
+          case "$$f" in
+            *.template) envsubst < "$$f" > "/out/$${f%.template}" ;;
+            *) cp "$$f" /out/ ;;
+          esac
+        done
+        echo "context-awareness: config ready"
+
+  context-awareness:
+    image: ghcr.io/ai4work-project/context-awareness/context-extraction:${CONTEXT_AWARENESS_TAG}
+    profiles: [context-awareness]
+    restart: unless-stopped
+    depends_on:
+      context-awareness-config:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - context-awareness-config:/opt/context-extraction/config:ro
+    entrypoint: ["java", "-Djava.security.egd=file:/dev/./urandom", "-cp", "app/libs/*:app/resources:app/classes", "org.eclipse.opensmartclide.contexthandling.ServiceMain"]
+
+volumes:
+  context-awareness-config:
