@@ -22,8 +22,8 @@ assert_rendered_contains "semantic-bus" "EXTERNAL:SASL_PLAINTEXT"
 assert_rendered_contains "semantic-bus" "KAFKA_EXTERNAL_PASSWORD must be set in .env"
 assert_rendered_contains "context-awareness" '"host_ip": "127.0.0.1"'
 # an .env without the bind settings must stay localhost-only (fail closed)
-assert_rendered_contains_with "semantic-bus" "KAFKA_BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
-assert_rendered_contains_with "context-awareness" "RABBITMQ_BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
+assert_rendered_contains_with "semantic-bus" "BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
+assert_rendered_contains_with "context-awareness" "BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
 # relative CONFIG_DIR resolves from the repo root, not from infra/
 assert_rendered_contains "semantic-bus" "\"source\": \"$ROOT/examples/default"
 
@@ -70,5 +70,13 @@ assert_rendered_contains "what-if-tool" '"published": "8090"'
 n="$(dc what-if-tool config --format json | grep -c '"published"')"
 [ "$n" = "1" ] && ok "[what-if-tool] publishes exactly one port" || fail "[what-if-tool] publishes exactly one port" "got $n"
 assert_config_ok "sws" "WHATIF_JWT_SECRET="
+
+# Security: every published port listens on localhost unless BIND_ADDRESS opens it
+for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool; do
+  out="$(dc "$p" config --format json)"
+  pub="$(grep -c '"published"' <<<"$out")"; loc="$(grep -c '"host_ip": "127.0.0.1"' <<<"$out")"
+  [ "$pub" = "$loc" ] && ok "[$p] all $pub published ports on 127.0.0.1" || fail "[$p] all published ports on 127.0.0.1" "published=$pub localhost=$loc"
+done
+assert_rendered_contains_with "lta-arch" "BIND_ADDRESS=0.0.0.0" '"host_ip": "0.0.0.0"'
 
 finish

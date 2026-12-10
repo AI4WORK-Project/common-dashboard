@@ -6,4 +6,4 @@ services:
     profiles: [lta-arch]
     restart: unless-stopped
     ports:
-      - "${LTA_ARCH_PORT}:8001"  # the container listens on 8001, like lta-sharp; the host port differs
+      - "${BIND_ADDRESS:-127.0.0.1}:${LTA_ARCH_PORT}:8001"  # the container listens on 8001, like lta-sharp; the host port differs

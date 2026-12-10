@@ -42,4 +42,4 @@ services:
     volumes:
       - ./components/what-if-tool/gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:
-      - "${WHATIF_PORT}:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:${WHATIF_PORT}:80"

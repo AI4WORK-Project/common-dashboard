@@ -3,7 +3,7 @@
 # Containers use kafka:9092 (inside the Docker network only). Your site's systems use
 # ${KAFKA_EXTERNAL_HOST}:${KAFKA_EXTERNAL_PORT} with SASL/PLAIN login
 # ${KAFKA_EXTERNAL_USER} / ${KAFKA_EXTERNAL_PASSWORD}. The port listens on
-# ${KAFKA_BIND_ADDRESS} (default 127.0.0.1); see docs/components/semantic-bus.md before opening it.
+# ${BIND_ADDRESS} (default 127.0.0.1); see docs/components/semantic-bus.md before opening it.
 services:
   kafka:
     image: apache/kafka:4.3.2
@@ -29,7 +29,7 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports:
-      - "${KAFKA_BIND_ADDRESS:-127.0.0.1}:${KAFKA_EXTERNAL_PORT}:9094"
+      - "${BIND_ADDRESS:-127.0.0.1}:${KAFKA_EXTERNAL_PORT}:9094"
     # The JAAS line is built from .env at start, so the password never sits in a file.
     entrypoint: ["sh", "-c"]
     command:

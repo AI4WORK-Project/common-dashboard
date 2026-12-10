@@ -11,4 +11,4 @@ services:
     # Checked at start so the setting is only required when the adapter runs.
     entrypoint: ["sh", "-c", "[ -n \"$$SPRING_PROFILES_ACTIVE\" ] || { echo 'sws-adapter: SWS_ADAPTER_PROFILE must be set in .env' >&2; exit 1; }; exec java -jar /app/sws-adapter.jar"]
     ports:
-      - "${SWS_ADAPTER_PORT}:8081"
+      - "${BIND_ADDRESS:-127.0.0.1}:${SWS_ADAPTER_PORT}:8081"

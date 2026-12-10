@@ -12,7 +12,7 @@ services:
     volumes:
       - lta-sharp-uploads:/var/lib/sharp/uploads
     ports:
-      - "${LTA_SHARP_PORT}:8001"
+      - "${BIND_ADDRESS:-127.0.0.1}:${LTA_SHARP_PORT}:8001"
 
 volumes:
   lta-sharp-uploads:

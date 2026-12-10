@@ -1,5 +1,5 @@
 # RabbitMQ shipped with the stack. Site systems connect on ${RABBITMQ_PORT};
-# it listens on ${RABBITMQ_BIND_ADDRESS} (default 127.0.0.1).
+# it listens on ${BIND_ADDRESS} (default 127.0.0.1).
 services:
   rabbitmq:
     image: rabbitmq:4.2.1-management-alpine
@@ -12,8 +12,8 @@ services:
     # Checked at start (not with :?) so the secret is only required when RabbitMQ runs.
     entrypoint: ["sh", "-c", "[ -n \"$$RABBITMQ_DEFAULT_PASS\" ] || { echo 'rabbitmq: RABBITMQ_PASSWORD must be set in .env' >&2; exit 1; }; exec docker-entrypoint.sh rabbitmq-server"]
     ports:
-      - "${RABBITMQ_BIND_ADDRESS:-127.0.0.1}:${RABBITMQ_PORT}:5672"
-      - "${RABBITMQ_BIND_ADDRESS:-127.0.0.1}:${RABBITMQ_MGMT_PORT}:15672"
+      - "${BIND_ADDRESS:-127.0.0.1}:${RABBITMQ_PORT}:5672"
+      - "${BIND_ADDRESS:-127.0.0.1}:${RABBITMQ_MGMT_PORT}:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:

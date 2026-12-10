@@ -21,4 +21,4 @@ services:
         fi
         exec java -jar /app/sliding-work-sharing.jar --spring.config.location=file:/config/application-$${SWS_SCENARIO}.yml
     ports:
-      - "${SWS_PORT}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${SWS_PORT}:8080"
