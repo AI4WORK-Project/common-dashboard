@@ -36,4 +36,12 @@ assert_rendered_contains "sws" '"platform": "linux/amd64"'  # image is amd64-onl
 assert_rendered_contains "sws-adapter" '"published": "8081"'
 assert_rendered_contains "sws-adapter" "SWS_ADAPTER_PROFILE must be set in .env"
 
+# Task 4: semantic bus waits for its topics
+assert_services "semantic-bus" "kafka kafka-topics semantic-bus"
+assert_rendered_contains "semantic-bus" '"SEMBUS_BOOTSTRAP_SERVERS": "kafka:9092"'
+assert_rendered_contains "semantic-bus" '"condition": "service_completed_successfully"'  # only the bus waits on the topics job
+assert_rendered_contains "semantic-bus" '"SEMBUS_ARTEFACTS_DIR": "/artefacts"'
+assert_rendered_contains "semantic-bus" '"target": "/site"'
+assert_rendered_contains "semantic-bus" '"published": "8082"'
+
 finish

@@ -1,0 +1,19 @@
+# Semantic message bus: maps messages on existing Kafka topics to ontology-typed
+# JSON-LD, validates them with SHACL and publishes them to a semantic topic.
+# Uses the image's built-in artefacts unless SEMBUS_ARTEFACTS_DIR=/site/artefacts.
+services:
+  semantic-bus:
+    image: ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline:${SEMBUS_TAG}
+    profiles: [semantic-bus]
+    restart: unless-stopped
+    depends_on:
+      kafka-topics:
+        condition: service_completed_successfully  # the bus refuses to start if a topic is missing
+    environment:
+      SEMBUS_BOOTSTRAP_SERVERS: kafka:9092
+      SEMBUS_ARTEFACTS_DIR: ${SEMBUS_ARTEFACTS_DIR}
+      SEMBUS_AUTO_OFFSET_RESET: earliest
+    volumes:
+      - ${CONFIG_DIR}/semantic-bus:/site:ro
+    ports:
+      - "${SEMBUS_ADMIN_PORT}:8080"  # admin API: /healthz, /readyz, /artefacts
