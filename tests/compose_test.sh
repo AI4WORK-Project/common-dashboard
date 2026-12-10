@@ -21,6 +21,9 @@ assert_rendered_contains "semantic-bus" '"host_ip": "127.0.0.1"'
 assert_rendered_contains "semantic-bus" "EXTERNAL:SASL_PLAINTEXT"
 assert_rendered_contains "semantic-bus" "KAFKA_EXTERNAL_PASSWORD must be set in .env"
 assert_rendered_contains "context-awareness" '"host_ip": "127.0.0.1"'
+# an .env without the bind settings must stay localhost-only (fail closed)
+assert_rendered_contains_with "semantic-bus" "KAFKA_BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
+assert_rendered_contains_with "context-awareness" "RABBITMQ_BIND_ADDRESS=" '"host_ip": "127.0.0.1"'
 # relative CONFIG_DIR resolves from the repo root, not from infra/
 assert_rendered_contains "semantic-bus" "\"source\": \"$ROOT/examples/default"
 

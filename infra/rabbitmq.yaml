@@ -12,8 +12,8 @@ services:
     # Checked at start (not with :?) so the secret is only required when RabbitMQ runs.
     entrypoint: ["sh", "-c", "[ -n \"$$RABBITMQ_DEFAULT_PASS\" ] || { echo 'rabbitmq: RABBITMQ_PASSWORD must be set in .env' >&2; exit 1; }; exec docker-entrypoint.sh rabbitmq-server"]
     ports:
-      - "${RABBITMQ_BIND_ADDRESS}:${RABBITMQ_PORT}:5672"
-      - "${RABBITMQ_BIND_ADDRESS}:${RABBITMQ_MGMT_PORT}:15672"
+      - "${RABBITMQ_BIND_ADDRESS:-127.0.0.1}:${RABBITMQ_PORT}:5672"
+      - "${RABBITMQ_BIND_ADDRESS:-127.0.0.1}:${RABBITMQ_MGMT_PORT}:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:

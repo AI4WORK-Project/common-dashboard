@@ -45,4 +45,8 @@ assert_rendered_contains() { # <profiles> <fixed string>, matched against single
   local out; out="$(dc "$1" config --format json 2>&1)"
   [[ "$out" == *"$2"* ]] && ok "[$1] renders: $2" || fail "[$1] renders: $2"
 }
+assert_rendered_contains_with() { # <profiles> "<VAR=value ...>" <fixed string>
+  local out; out="$(env $2 bash -c "$(declare -f dc); dc '$1' config --format json" 2>&1)"
+  [[ "$out" == *"$3"* ]] && ok "[$1] with $2 renders: $3" || fail "[$1] with $2 renders: $3"
+}
 finish() { echo "# $PASSES passed, $FAILS failed"; [ $FAILS -eq 0 ]; }
