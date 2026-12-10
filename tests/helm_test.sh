@@ -51,6 +51,8 @@ assert_has "Kafka StatefulSet" "$out" "name: ai4work-kafka"
 assert_eq "topics Job" "$(count_kind Job "$out")" 1
 assert_has "bus bootstrap is in-chart Kafka" "$out" 'value: "ai4work-kafka:9092"'
 assert_has "topics come from values" "$out" "mfg.schedule.output 3"
+assert_eq "Kafka is fenced by a NetworkPolicy" "$(count_kind NetworkPolicy "$(render --set semanticBus.enabled=true --set 'kafka.topics={t 1}' --set semanticBus.networkPolicy.enabled=false)")" 1
+assert_has "only this release's pods may reach Kafka" "$out" "name: ai4work-kafka-allow-release"
 assert_render_fails "bus without topics fails" "kafka.topics is required" --set semanticBus.enabled=true
 
 finish
