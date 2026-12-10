@@ -61,4 +61,14 @@ assert_rendered_contains "lta-sharp,lta-arch" '"published": "8002"'
 assert_rendered_contains "lta-sharp" '"PRISM_JAVAMAXMEM": "8g"'
 assert_rendered_contains "lta-sharp" '"target": "/var/lib/sharp/uploads"'
 
+# Task 7: what-if tool behind its own gateway; only the gateway is published
+assert_services "what-if-tool" "postgres what-if-api what-if-gateway what-if-ui"
+assert_rendered_contains "what-if-tool" "WHATIF_JWT_SECRET must be set in .env"
+assert_rendered_contains "what-if-tool" '"DATABASE_URL": "postgres://ai4work:test-only@postgres:5432/ai4work"'
+assert_rendered_contains "what-if-tool" '"OLLAMA_URL": "http://host.docker.internal:11434"'
+assert_rendered_contains "what-if-tool" '"published": "8090"'
+n="$(dc what-if-tool config --format json | grep -c '"published"')"
+[ "$n" = "1" ] && ok "[what-if-tool] publishes exactly one port" || fail "[what-if-tool] publishes exactly one port" "got $n"
+assert_config_ok "sws" "WHATIF_JWT_SECRET="
+
 finish

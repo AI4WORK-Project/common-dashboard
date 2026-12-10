@@ -21,3 +21,5 @@ include:
     project_directory: .
   - path: components/lta-arch/compose.yaml
     project_directory: .
+  - path: components/what-if-tool/compose.yaml
+    project_directory: .
