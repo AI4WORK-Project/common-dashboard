@@ -1,0 +1,114 @@
+# Kubernetes (optional)
+
+The `charts/ai4work` Helm chart deploys the same components as Docker Compose. Every
+component is off by default; you turn on what you need in your own values file.
+
+You need: a Kubernetes cluster, `kubectl` and Helm 3, and (while the images are private)
+an image pull secret, see [images-and-access.md](images-and-access.md).
+
+## 1. Create a namespace
+
+Install one AI4Work release per namespace (the shared brokers have fixed names).
+
+```bash
+kubectl create namespace ai4work
+```
+
+## 2. Your site's configuration
+
+Create ConfigMaps and Secrets from your local files. They never go into this
+repository or into your values file.
+
+SWS scenario files:
+
+```bash
+kubectl -n ai4work create configmap sws-config --from-file=./config/sws
+```
+
+Context-awareness config: on Kubernetes there is no automatic fill-in step, so fill in
+the password and token yourself in a copy outside the repository, then store the whole
+folder as a Secret:
+
+```bash
+kubectl -n ai4work create secret generic context-awareness-config --from-file=/path/to/rendered/context-awareness
+```
+
+Semantic bus topics go in your values file (`kafka.topics`, same format as
+`kafka-topics.txt`). Own bus artefacts: see the `artefacts` settings of the bus chart in
+`charts/ai4work/charts/semantic-bus/values.yaml` (set them under `semanticBus:`).
+
+## 3. Your values file
+
+Copy [`charts/ai4work/values-example.yaml`](../charts/ai4work/values-example.yaml) to a
+place **outside** this repository, for example `~/ai4work/my-values.yaml`, and edit it:
+
+- turn components on with `<component>.enabled: true`;
+- fill in `secrets:` for the components you enabled (letters and digits only, e.g.
+  `openssl rand -hex 24`);
+- point `configFrom` at the ConfigMaps and Secrets from step 2.
+
+| Component | Values key | Needs |
+|---|---|---|
+| SWS | `sws` | `sws.configFrom.configMap`, `sws.args` naming your scenario file |
+| Adapter | `swsAdapter` | `swsAdapter.env.SPRING_PROFILES_ACTIVE` |
+| Semantic bus | `semanticBus` | `kafka.topics` |
+| Context awareness | `contextAwareness` | `secrets.rabbitmqPassword`, `contextAwareness.configFrom.secret` |
+| LTA-SHARP | `ltaSharp` | a node with 10 GB+ memory (amd64) |
+| ARCH | `ltaArch` | — |
+| What-if tool | `whatIfUi`, `whatIfApi`, `whatIfGateway` | `secrets.postgresPassword`, `secrets.whatIfJwtSecret`, `whatIfApi.publicUrl`, `whatIfGateway.env.OLLAMA_URL` |
+
+Missing required settings stop the install with a message naming the setting.
+
+Every simple component accepts the same settings (from `charts/ai4work/charts/component`):
+`image`, `port`, `env`, `secretEnv`, `configFrom`, `persistence`, `nodeSelector`,
+`resources`, `imagePullSecrets` and `ingress` (`enabled`, `className`, `host`, `path`).
+
+## 4. Install
+
+```bash
+helm install ai4work charts/ai4work -n ai4work -f ~/ai4work/my-values.yaml
+```
+
+Check with `kubectl -n ai4work get pods`. Upgrade after changing values or pulling a
+newer version of this repository with `helm upgrade ai4work charts/ai4work -n ai4work -f ~/ai4work/my-values.yaml`.
+
+## Reaching the components
+
+Services are internal to the cluster. Open one for a quick look:
+
+```bash
+kubectl -n ai4work port-forward svc/ai4work-sws 8080:8080
+```
+
+To publish one, enable its Ingress (`<component>.ingress.enabled: true` and `host`).
+Most components have no login: publish them only behind your own authentication and TLS.
+
+Kafka is reachable inside the cluster only, at `ai4work-kafka:9092`, and only from pods
+of this release (a NetworkPolicy blocks others, if your cluster enforces
+NetworkPolicies). Systems outside the cluster need a site-specific setup (load balancer,
+TLS and authentication) that this chart does not provide.
+
+## Periscope
+
+Periscope is installed separately, in its own namespace, from its own chart. It is not
+part of the `ai4work` chart.
+
+```bash
+kubectl create namespace periscope
+```
+
+```bash
+helm install periscope <PERISCOPE_CHART> -n periscope -f ~/ai4work/periscope-values.yaml
+```
+
+In `periscope-values.yaml` (outside this repository):
+
+- `image.repository`: `<PERISCOPE_IMAGE>` (without the tag) and `image.tag`;
+- the host names for Periscope and its Keycloak (Ingress), matching your DNS;
+- **replace every default password and client secret** in the chart's values (Keycloak
+  admin, Keycloak database, OIDC client secret) with your own;
+- the namespaces Periscope may inspect, e.g. `ai4work`.
+
+The full list of settings is in the chart's own `values.yaml` at `<PERISCOPE_REPO_URL>`.
+Users sign in through Keycloak and upload their own kubeconfig; Periscope can see only
+what that kubeconfig allows.
