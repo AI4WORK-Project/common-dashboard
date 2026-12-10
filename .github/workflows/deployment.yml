@@ -1,11 +1,17 @@
-name: validate
+name: deployment
 on:
   push:
     branches: [main]
+    paths: ["deployment/**", ".github/workflows/deployment.yml"]
   pull_request:
+    paths: ["deployment/**", ".github/workflows/deployment.yml"]
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: deployment
 
 jobs:
   static:

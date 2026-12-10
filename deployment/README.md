@@ -36,12 +36,14 @@ team has not published a container image yet. See [docs/versions.md](docs/versio
 
 ## Quick start (Docker Compose)
 
-1. Get this repository and go into it.
+1. Get the repository and go into its `deployment` folder.
 
    ```bash
-   git clone https://github.com/AI4WORK-Project/ai4work-deployment.git
-   cd ai4work-deployment
+   git clone https://github.com/AI4WORK-Project/common-dashboard.git
+   cd common-dashboard/deployment
    ```
+
+   Every command below runs from this `deployment` folder.
 
 2. Create your deployment plan from the example.
 
