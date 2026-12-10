@@ -23,10 +23,11 @@ done
 dc semantic-bus up -d --wait kafka >/dev/null 2>&1 && ok "kafka starts" || fail "kafka starts"
 dc semantic-bus up kafka-topics --exit-code-from kafka-topics >/dev/null 2>&1 && ok "topics job succeeds" || fail "topics job succeeds"
 props="$(mktemp)"; trap 'rm -f "$props"; cleanup' EXIT
+chmod a+r "$props"  # mktemp makes it owner-only; the Kafka image runs as uid 1000
 printf 'security.protocol=SASL_PLAINTEXT\nsasl.mechanism=PLAIN\nsasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="ai4work" password="test-only";\n' > "$props"
-echo smoke-message | docker run --rm -i $NET -v "$props:/c.p:ro" apache/kafka:4.3.2 \
+pout="$(echo smoke-message | docker run --rm -i $NET -v "$props:/c.p:ro" apache/kafka:4.3.2 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server "$KAFKA_EXTERNAL_HOST:$KAFKA_EXTERNAL_PORT" \
-  --command-config /c.p --topic mfg.schedule.output >/dev/null 2>&1 && ok "site system publishes with login" || fail "site system publishes with login"
+  --command-config /c.p --topic mfg.schedule.output 2>&1)" && ok "site system publishes with login" || fail "site system publishes with login" "$(tail -3 <<<"$pout")"
 got="$(dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 \
   --topic mfg.schedule.output --from-beginning --max-messages 1 --timeout-ms 20000 2>/dev/null)"
 [ "$got" = "smoke-message" ] && ok "containers read it on kafka:9092" || fail "containers read it on kafka:9092" "got [$got]"
@@ -36,7 +37,8 @@ dc semantic-bus up kafka-topics --exit-code-from kafka-topics >/dev/null 2>&1 &&
 
 # A topics file written on Windows (CRLF, no final newline) works, last topic included
 win="$(mktemp -d)"; printf 'win.first 1\r\nwin.last 1 retention.ms=86400000' > "$win/kafka-topics.txt"
-CONFIG_DIR="$win" dc semantic-bus up kafka-topics --exit-code-from kafka-topics >/dev/null 2>&1 && ok "CRLF topics file accepted" || fail "CRLF topics file accepted"
+chmod a+rx "$win"; chmod a+r "$win/kafka-topics.txt"  # mktemp makes them owner-only
+tout="$(CONFIG_DIR="$win" dc semantic-bus up kafka-topics --exit-code-from kafka-topics 2>&1)" && ok "CRLF topics file accepted" || fail "CRLF topics file accepted" "$(tail -3 <<<"$tout")"
 topics="$(dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list 2>/dev/null)"
 [[ "$topics" == *"win.last"* ]] && ok "last line without newline is created" || fail "last line without newline is created" "$topics"
 

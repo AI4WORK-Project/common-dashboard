@@ -24,6 +24,10 @@ Another program uses that port. Change the matching `*_PORT` setting in `.env` (
 
 ## `kafka-topics` exited with an error
 
+- `kafka-topics.txt is not readable inside the container`: on Linux, containers run as
+  their own user and can only read files that others may read. Run
+  `chmod -R a+rX <your CONFIG_DIR>`. The same applies to every file in `CONFIG_DIR`.
+
 - `kafka-topics.txt not found or empty`: create `CONFIG_DIR/kafka-topics.txt`
   ([format](pilot-configuration.md#semantic-bus-semantic-bus-kafka-topicstxt)).
 - The semantic bus then waits; it starts once the topics job succeeds

@@ -85,4 +85,7 @@ assert_rendered_contains "what-if-tool" '"WHATIF_UI_UPSTREAM": "what-if-ui:80"'
 grep -q 'what-if-api:8000\|what-if-ui:80' charts/ai4work/files/what-if-gateway.conf.template \
   && fail "gateway template has no hard-coded upstream hosts" || ok "gateway template has no hard-coded upstream hosts"
 
+# An unreadable topics file (owner-only on Linux) is reported as such, not as missing
+assert_rendered_contains "semantic-bus" "is not readable inside the container"
+
 finish
