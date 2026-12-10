@@ -47,4 +47,10 @@ assert_rendered_contains "semantic-bus" '"SEMBUS_ARTEFACTS_DIR": "/artefacts"'
 assert_rendered_contains "semantic-bus" '"target": "/site"'
 assert_rendered_contains "semantic-bus" '"published": "8082"'
 
+# Task 5: context awareness; credentials come from .env into a rendered config
+assert_services "context-awareness" "context-awareness context-awareness-config rabbitmq"
+assert_rendered_contains "context-awareness" "CONTEXT_AWARENESS_TOKEN must be set in .env"
+assert_rendered_contains "context-awareness" '"target": "/opt/context-extraction/config"'
+assert_config_ok "sws" "CONTEXT_AWARENESS_TOKEN="
+
 finish
