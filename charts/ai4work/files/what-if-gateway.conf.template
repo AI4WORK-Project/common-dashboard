@@ -1,4 +1,4 @@
-# What-if tool gateway. ${OLLAMA_URL} is filled in from .env when nginx starts.
+# What-if tool gateway, shared by Compose and Helm. ${OLLAMA_URL} is filled in when nginx starts.
 server {
     listen 80;
     client_max_body_size 50m;

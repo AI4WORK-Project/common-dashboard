@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Helm chart checks (CI-only).
+source "$(dirname "$0")/lib.sh"
+C=charts/ai4work
+render() { helm template ai4work "$C" --namespace ai4work "$@" 2>&1; }
+count_kind() { grep -c "^kind: $1\$" <<<"$2"; }
+assert_eq() { [ "$2" = "$3" ] && ok "$1" || fail "$1" "expected [$3] got [$2]"; }
+assert_has() { [[ "$2" == *"$3"* ]] && ok "$1" || fail "$1" "missing: $3"; }
+assert_render_fails() { local out; out="$(render "${@:3}")" && { fail "$1" "rendered without error"; return; }; assert_has "$1" "$out" "$2"; }
+
+helm dependency build "$C" >/dev/null 2>&1
+out="$(helm lint "$C" 2>&1)" && ok "helm lint" || fail "helm lint" "$(tail -3 <<<"$out")"
+
+# Task 8: nothing selected -> nothing runs
+out="$(render)" && ok "defaults render" || fail "defaults render" "$(tail -2 <<<"$out")"
+assert_eq "defaults render no Deployment" "$(count_kind Deployment "$out")" 0
+assert_eq "defaults render no StatefulSet" "$(count_kind StatefulSet "$out")" 0
+
+# one simple component
+out="$(render --set sws.enabled=true --set sws.configFrom.configMap=sws-config)"
+assert_eq "sws -> one Deployment" "$(count_kind Deployment "$out")" 1
+assert_has "sws Deployment name" "$out" "name: ai4work-sws"
+assert_eq "sws -> no StatefulSet (no broker)" "$(count_kind StatefulSet "$out")" 0
+assert_has "sws mounts site ConfigMap" "$out" "name: sws-config"
+assert_has "sws runs on amd64 nodes" "$out" "kubernetes.io/arch: amd64"
+
+# a component that needs RabbitMQ brings it, and needs its password
+assert_render_fails "context-awareness without password fails" "secrets.rabbitmqPassword is required" --set contextAwareness.enabled=true
+out="$(render --set contextAwareness.enabled=true --set secrets.rabbitmqPassword=x --set contextAwareness.configFrom.secret=ca-config)"
+assert_has "context-awareness brings RabbitMQ" "$out" "name: ai4work-rabbitmq"
+
+# what-if brings Postgres and needs both secrets
+assert_render_fails "what-if without JWT secret fails" "secrets.whatIfJwtSecret is required" --set whatIfApi.enabled=true --set secrets.postgresPassword=x
+out="$(render --set whatIfApi.enabled=true --set whatIfUi.enabled=true --set whatIfGateway.enabled=true --set secrets.postgresPassword=x --set secrets.whatIfJwtSecret=y --set whatIfApi.publicUrl=http://w --set whatIfGateway.env.OLLAMA_URL=http://o)"
+assert_has "what-if brings Postgres" "$out" "name: ai4work-postgres"
+assert_has "gateway gets its nginx template" "$out" "default.conf.template"
+
+# settings a component cannot run without are checked at install time
+assert_render_fails "sws needs its site ConfigMap" "sws.configFrom.configMap is required" --set sws.enabled=true
+assert_render_fails "adapter needs its profile" "swsAdapter.env.SPRING_PROFILES_ACTIVE is required" --set swsAdapter.enabled=true
+assert_render_fails "what-if API needs its public URL" "whatIfApi.publicUrl is required" --set whatIfApi.enabled=true --set secrets.postgresPassword=x --set secrets.whatIfJwtSecret=y
+assert_render_fails "gateway needs the Ollama URL" "whatIfGateway.env.OLLAMA_URL is required" --set whatIfGateway.enabled=true
+out="$(helm lint "$C" -f "$C/values-example.yaml" 2>&1)" && ok "lint with values-example.yaml" || fail "lint with values-example.yaml" "$(tail -3 <<<"$out")"
+
+finish

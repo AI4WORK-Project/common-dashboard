@@ -40,6 +40,6 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway  # lets Linux reach an Ollama running on the host
     volumes:
-      - ./components/what-if-tool/gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./charts/ai4work/files/what-if-gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${WHATIF_PORT}:80"

@@ -1,0 +1,28 @@
+# Example values: copy to a file OUTSIDE this repository (e.g. ~/ai4work/my-values.yaml),
+# fill in, then: helm install ai4work charts/ai4work -n ai4work --create-namespace -f ~/ai4work/my-values.yaml
+# Never commit a values file that holds passwords.
+
+secrets:
+  rabbitmqPassword: ""   # e.g. output of: openssl rand -hex 24
+  postgresPassword: ""
+  whatIfJwtSecret: ""
+
+sws:
+  enabled: true
+  # kubectl -n ai4work create configmap sws-config --from-file=examples/default/sws
+  configFrom: {configMap: sws-config}
+  args: ["--spring.config.location=file:/config/application-default.yml"]
+  ingress: {enabled: false, className: "", host: sws.example.org}
+
+swsAdapter:
+  enabled: true
+  env:
+    SPRING_PROFILES_ACTIVE: logistics-real-time-adaption
+
+# semanticBus:            # see docs/kubernetes.md (enable once a released image exists)
+#   enabled: true
+# kafka:
+#   topics:
+#     - mfg.schedule.output 3
+#     - mfg.schedule.output.semantic 3
+#     - semantic.dead-letter 3 retention.ms=2592000000
