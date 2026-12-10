@@ -16,6 +16,11 @@ assert_rendered_contains "context-awareness" "RABBITMQ_PASSWORD must be set in .
 assert_rendered_contains "what-if-tool" "POSTGRES_PASSWORD must be set in .env"
 assert_rendered_contains "semantic-bus" "EXTERNAL://localhost:9094"
 assert_rendered_contains "semantic-bus" '"published": "9094"'
+# Security: brokers listen on localhost unless the site opens them; Kafka's external listener needs a login
+assert_rendered_contains "semantic-bus" '"host_ip": "127.0.0.1"'
+assert_rendered_contains "semantic-bus" "EXTERNAL:SASL_PLAINTEXT"
+assert_rendered_contains "semantic-bus" "KAFKA_EXTERNAL_PASSWORD must be set in .env"
+assert_rendered_contains "context-awareness" '"host_ip": "127.0.0.1"'
 # relative CONFIG_DIR resolves from the repo root, not from infra/
 assert_rendered_contains "semantic-bus" "\"source\": \"$ROOT/examples/default"
 

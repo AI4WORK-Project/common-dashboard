@@ -1,7 +1,9 @@
 # Single-node Kafka (KRaft) shipped with the stack, plus a one-shot job that
 # creates the topics listed in ${CONFIG_DIR}/kafka-topics.txt.
-# Containers use kafka:9092; your site's systems use
-# ${KAFKA_EXTERNAL_HOST}:${KAFKA_EXTERNAL_PORT}.
+# Containers use kafka:9092 (inside the Docker network only). Your site's systems use
+# ${KAFKA_EXTERNAL_HOST}:${KAFKA_EXTERNAL_PORT} with SASL/PLAIN login
+# ${KAFKA_EXTERNAL_USER} / ${KAFKA_EXTERNAL_PASSWORD}. The port listens on
+# ${KAFKA_BIND_ADDRESS} (default 127.0.0.1); see docs/components/semantic-bus.md before opening it.
 services:
   kafka:
     image: apache/kafka:4.3.2
@@ -15,7 +17,10 @@ services:
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://${KAFKA_EXTERNAL_HOST}:${KAFKA_EXTERNAL_PORT}
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:SASL_PLAINTEXT
+      KAFKA_LISTENER_NAME_EXTERNAL_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_EXTERNAL_PASSWORD: ${KAFKA_EXTERNAL_PASSWORD:-}
+      KAFKA_EXTERNAL_USER: ${KAFKA_EXTERNAL_USER}
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       CLUSTER_ID: AFBfv9_7XwSWTDWzIi-_wA
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
@@ -24,7 +29,17 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports:
-      - "${KAFKA_EXTERNAL_PORT}:9094"
+      - "${KAFKA_BIND_ADDRESS}:${KAFKA_EXTERNAL_PORT}:9094"
+    # The JAAS line is built from .env at start, so the password never sits in a file.
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        if [ -z "$$KAFKA_EXTERNAL_PASSWORD" ]; then
+          echo 'kafka: KAFKA_EXTERNAL_PASSWORD must be set in .env' >&2; exit 1
+        fi
+        export KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG="org.apache.kafka.common.security.plain.PlainLoginModule required username=\"$$KAFKA_EXTERNAL_USER\" password=\"$$KAFKA_EXTERNAL_PASSWORD\" user_$$KAFKA_EXTERNAL_USER=\"$$KAFKA_EXTERNAL_PASSWORD\";"
+        unset KAFKA_EXTERNAL_PASSWORD KAFKA_EXTERNAL_USER
+        exec /__cacert_entrypoint.sh /etc/kafka/docker/run
     volumes:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
