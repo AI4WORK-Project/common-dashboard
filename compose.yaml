@@ -17,3 +17,7 @@ include:
     project_directory: .
   - path: components/context-awareness/compose.yaml
     project_directory: .
+  - path: components/lta-sharp/compose.yaml
+    project_directory: .
+  - path: components/lta-arch/compose.yaml
+    project_directory: .

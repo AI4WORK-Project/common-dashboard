@@ -53,4 +53,12 @@ assert_rendered_contains "context-awareness" "CONTEXT_AWARENESS_TOKEN must be se
 assert_rendered_contains "context-awareness" '"target": "/opt/context-extraction/config"'
 assert_config_ok "sws" "CONTEXT_AWARENESS_TOKEN="
 
+# Task 6: LTA planners; both can run together on different host ports
+assert_services "lta-sharp" "lta-sharp"
+assert_services "lta-arch" "lta-arch"
+assert_rendered_contains "lta-sharp,lta-arch" '"published": "8001"'
+assert_rendered_contains "lta-sharp,lta-arch" '"published": "8002"'
+assert_rendered_contains "lta-sharp" '"PRISM_JAVAMAXMEM": "8g"'
+assert_rendered_contains "lta-sharp" '"target": "/var/lib/sharp/uploads"'
+
 finish

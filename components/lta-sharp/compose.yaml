@@ -1,0 +1,18 @@
+# LTA-SHARP planner: turns building/task JSON into PRISM models and returns optimal
+# human-robot plans. UI at http://localhost:${LTA_SHARP_PORT}, API docs at /docs.
+# Large scenarios need a lot of memory: raise LTA_SHARP_JAVA_MEM (e.g. 32g).
+services:
+  lta-sharp:
+    image: ghcr.io/ai4work-project/lta-sharp:${LTA_SHARP_TAG}
+    platform: linux/amd64  # PRISM is built for amd64; Apple Silicon runs it emulated
+    profiles: [lta-sharp]
+    restart: unless-stopped
+    environment:
+      PRISM_JAVAMAXMEM: ${LTA_SHARP_JAVA_MEM:-8g}
+    volumes:
+      - lta-sharp-uploads:/var/lib/sharp/uploads
+    ports:
+      - "${LTA_SHARP_PORT}:8001"
+
+volumes:
+  lta-sharp-uploads:
