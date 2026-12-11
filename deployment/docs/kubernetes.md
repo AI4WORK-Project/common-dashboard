@@ -113,3 +113,5 @@ In `periscope-values.yaml` (outside this repository):
 The full list of settings is in the chart's own `values.yaml` at `<PERISCOPE_REPO_URL>`.
 Users sign in through Keycloak and upload their own kubeconfig; Periscope can see only
 what that kubeconfig allows.
+
+How to use it once installed: [components/periscope.md](components/periscope.md#using-periscope).
