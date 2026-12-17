@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# The gateway: one entry point with an address per component (docs/gateway.md).
+# It always runs; components that are not selected show a "not deployed" page.
+# The same files are used by the Helm chart.
+services:
+  gateway:
+    image: nginx:1.29.3-alpine
+    restart: unless-stopped
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"   # routes find components through Docker's DNS
+      NGINX_ENVSUBST_FILTER: ^(BASE_DOMAIN|NGINX_LOCAL_RESOLVERS|[A-Z0-9_]+_UPSTREAM)$$  # nginx's own $$vars stay
+      # Where each built-in route sends its traffic (service:port inside the stack).
+      SWS_UPSTREAM: sws:8080
+      SWS_ADAPTER_UPSTREAM: sws-adapter:8081
+      SEMBUS_UPSTREAM: semantic-bus:8080
+      CONTEXT_AWARENESS_UPSTREAM: context-awareness:8080
+      LTA_SHARP_UPSTREAM: lta-sharp:8001
+      LTA_ARCH_UPSTREAM: lta-arch:8001
+      WHATIF_UPSTREAM: what-if-gateway:80
+      RABBITMQ_MGMT_UPSTREAM: rabbitmq:15672
+    volumes:
+      - ./charts/ai4work/files/gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./charts/ai4work/files/gateway/routes:/etc/nginx/templates/routes:ro
+      - ${CONFIG_DIR}/gateway/routes:/etc/nginx/templates/site-routes:ro   # your own routes
+      - ./charts/ai4work/files/gateway/proxy.conf:/etc/nginx/ai4work/proxy.conf:ro
+      - ./charts/ai4work/files/gateway/not-deployed.html:/usr/share/nginx/ai4work/not-deployed.html:ro
+      - ./charts/ai4work/files/gateway/40-ai4work-index.sh:/docker-entrypoint.d/40-ai4work-index.sh:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8088}:80"

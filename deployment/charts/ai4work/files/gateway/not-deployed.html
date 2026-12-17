@@ -1,0 +1,23 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Not deployed - AI4Work</title>
+  <style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#222}code{background:#eee;padding:0 .3em}</style>
+</head>
+<body>
+  <h1>Not available</h1>
+  <p>The component at <code id="host">this address</code> is not deployed or not running.</p>
+  <p>Check that it is selected in your deployment and that it has started.</p>
+  <p><a id="home" href="/">All components</a></p>
+  <script>
+    document.getElementById("host").textContent = location.host;
+    // the landing page is the same address without the component's prefix
+    document.getElementById("home").href = location.protocol + "//" + location.host.replace(/^[^.]+\./, "") + "/";
+  </script>
+</body>
+</html>

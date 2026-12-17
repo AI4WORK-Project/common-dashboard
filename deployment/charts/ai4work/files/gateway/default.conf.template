@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# AI4Work gateway, shared by Compose and Helm. ${BASE_DOMAIN} and ${NGINX_LOCAL_RESOLVERS}
+# are filled in when nginx starts; nginx's own $variables are left alone.
+
+# Routes resolve their component on each request, through the container's own DNS server,
+# so a component that is not deployed never stops the gateway from starting.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+# Lets WebSocket connections through.
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+# The landing page, at ${BASE_DOMAIN} and at any address no route claims.
+server {
+    listen 80 default_server;
+    server_name ${BASE_DOMAIN};
+    root /usr/share/nginx/ai4work;
+    location / { try_files /index.html =404; }
+}
+
+# Built-in routes, then the site's own (see docs/gateway.md).
+include /etc/nginx/conf.d/routes/*.conf;
+include /etc/nginx/conf.d/site-routes/*.conf;

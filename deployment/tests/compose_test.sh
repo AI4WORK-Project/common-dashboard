@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: MIT
 source "$(dirname "$0")/lib.sh"
 
-# Task 1: nothing selected -> nothing runs
-assert_services "" ""
+# Nothing selected -> only the gateway (the entry point) runs
+assert_services "" "gateway"
 
 # Task 2: shared brokers start only with the components that need them
 assert_has_services "semantic-bus" "kafka kafka-topics"
@@ -30,8 +30,8 @@ assert_rendered_contains_with "context-awareness" "BIND_ADDRESS=" '"host_ip": "1
 assert_rendered_contains "semantic-bus" "\"source\": \"$ROOT/examples/default"
 
 # Task 3: SWS and adapter; selecting the adapter brings SWS
-assert_services "sws" "sws"
-assert_services "sws-adapter" "sws sws-adapter"
+assert_services "sws" "gateway sws"
+assert_services "sws-adapter" "gateway sws sws-adapter"
 assert_rendered_contains "sws-adapter" '"SWS_URL": "http://sws:8080"'
 assert_rendered_contains "sws-adapter" '"SPRING_PROFILES_ACTIVE": "logistics-real-time-adaption"'
 assert_rendered_contains "sws" '"SWS_SCENARIO": "default"'
@@ -42,7 +42,7 @@ assert_rendered_contains "sws-adapter" '"published": "8081"'
 assert_rendered_contains "sws-adapter" "SWS_ADAPTER_PROFILE must be set in .env"
 
 # Task 4: semantic bus waits for its topics
-assert_services "semantic-bus" "kafka kafka-topics semantic-bus"
+assert_services "semantic-bus" "gateway kafka kafka-topics semantic-bus"
 assert_rendered_contains "semantic-bus" '"SEMBUS_BOOTSTRAP_SERVERS": "kafka:9092"'
 assert_rendered_contains "semantic-bus" '"condition": "service_completed_successfully"'  # only the bus waits on the topics job
 assert_rendered_contains "semantic-bus" '"SEMBUS_ARTEFACTS_DIR": "/artefacts"'
@@ -50,27 +50,27 @@ assert_rendered_contains "semantic-bus" '"target": "/site"'
 assert_rendered_contains "semantic-bus" '"published": "8082"'
 
 # Task 5: context awareness; credentials come from .env into a rendered config
-assert_services "context-awareness" "context-awareness context-awareness-config rabbitmq"
+assert_services "context-awareness" "context-awareness context-awareness-config gateway rabbitmq"
 assert_rendered_contains "context-awareness" "CONTEXT_AWARENESS_TOKEN must be set in .env"
 assert_rendered_contains "context-awareness" '"target": "/opt/context-extraction/config"'
 assert_config_ok "sws" "CONTEXT_AWARENESS_TOKEN="
 
 # Task 6: LTA planners; both can run together on different host ports
-assert_services "lta-sharp" "lta-sharp"
-assert_services "lta-arch" "lta-arch"
+assert_services "lta-sharp" "gateway lta-sharp"
+assert_services "lta-arch" "gateway lta-arch"
 assert_rendered_contains "lta-sharp,lta-arch" '"published": "8001"'
 assert_rendered_contains "lta-sharp,lta-arch" '"published": "8002"'
 assert_rendered_contains "lta-sharp" '"PRISM_JAVAMAXMEM": "8g"'
 assert_rendered_contains "lta-sharp" '"target": "/var/lib/sharp/uploads"'
 
 # Task 7: what-if tool behind its own gateway; only the gateway is published
-assert_services "what-if-tool" "postgres what-if-api what-if-gateway what-if-ui"
+assert_services "what-if-tool" "gateway postgres what-if-api what-if-gateway what-if-ui"
 assert_rendered_contains "what-if-tool" "WHATIF_JWT_SECRET must be set in .env"
 assert_rendered_contains "what-if-tool" '"DATABASE_URL": "postgres://ai4work:test-only@postgres:5432/ai4work"'
 assert_rendered_contains "what-if-tool" '"OLLAMA_URL": "http://host.docker.internal:11434"'
 assert_rendered_contains "what-if-tool" '"published": "8090"'
-n="$(dc what-if-tool config --format json | grep -c '"published"')"
-[ "$n" = "1" ] && ok "[what-if-tool] publishes exactly one port" || fail "[what-if-tool] publishes exactly one port" "got $n"
+n="$(dc what-if-tool config --format json | grep -c '"published"')"  # its own port and the gateway's
+[ "$n" = "2" ] && ok "[what-if-tool] publishes exactly one port" || fail "[what-if-tool] publishes exactly one port" "got $n"
 assert_config_ok "sws" "WHATIF_JWT_SECRET="
 
 # Security: every published port listens on localhost unless BIND_ADDRESS opens it
@@ -102,5 +102,19 @@ assert_rendered_contains "what-if-tool" '"target": "/usr/src/app/uploads"'
 t=charts/ai4work/files/what-if-gateway.conf.template
 grep -q 'location /uploads/' $t && ok "gateway serves uploaded images from the API" || fail "gateway serves uploaded images from the API"
 grep -q 'Host localhost\|connection_upgrade' $t && fail "gateway does not work around a development server" || ok "gateway does not work around a development server"
+
+# Gateway: one entry point, local-only by default, routes for every component
+assert_has_services "" "gateway"
+assert_rendered_contains "" '"published": "8088"'
+assert_rendered_contains "" '"host_ip": "127.0.0.1"'
+assert_rendered_contains "" '"target": "/etc/nginx/templates/site-routes"'
+assert_rendered_contains "" "$ROOT/examples/default/gateway/routes\""
+gw_env="$(dc "" config --format json 2>&1)"
+for v in $(grep -ho '\${[A-Z0-9_]*_UPSTREAM}' charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | tr -d '${}' | sort -u); do
+  [[ "$gw_env" == *"\"$v\": "* ]] && ok "[gateway] $v is set" || fail "[gateway] $v is set"
+done
+[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 8 ] && ok "[gateway] 8 built-in routes" || fail "[gateway] 8 built-in routes"
+grep -q 'proxy_read_timeout 1200s;' charts/ai4work/files/gateway/proxy.conf 2>/dev/null && grep -q 'proxy_send_timeout 1200s;' charts/ai4work/files/gateway/proxy.conf \
+  && ok "proxy timeouts are 1200s" || fail "proxy timeouts are 1200s"
 
 finish

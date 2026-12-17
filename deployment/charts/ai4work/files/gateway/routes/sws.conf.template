@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: Sliding work sharing
+server {
+    listen 80;
+    server_name sws.${BASE_DOMAIN};
+    set $upstream http://${SWS_UPSTREAM};
+    include /etc/nginx/ai4work/proxy.conf;
+}

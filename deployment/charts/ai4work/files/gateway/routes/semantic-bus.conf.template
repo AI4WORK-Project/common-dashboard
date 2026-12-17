@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: Semantic message bus (admin API)
+server {
+    listen 80;
+    server_name semantic-bus.${BASE_DOMAIN};
+    set $upstream http://${SEMBUS_UPSTREAM};
+    include /etc/nginx/ai4work/proxy.conf;
+}
