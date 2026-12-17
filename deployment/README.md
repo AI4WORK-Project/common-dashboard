@@ -69,6 +69,9 @@ repository contains no pilot or site data.
    docker compose up -d
    ```
 
+Open http://localhost:8088: the [gateway](docs/gateway.md) lists every component, each at
+its own address (`http://sws.localhost:8088`, `http://lta-arch.localhost:8088`, ...).
+
 Check that everything runs with `docker compose ps`, read a component's logs with
 `docker compose logs <service>`, and stop everything with `docker compose down`
 (your data volumes are kept).
@@ -83,6 +86,7 @@ your site's own configuration, see [docs/pilot-configuration.md](docs/pilot-conf
 | Choose components and understand every setting in `.env` | [docs/choosing-components.md](docs/choosing-components.md) |
 | Use my site's own configuration files | [docs/pilot-configuration.md](docs/pilot-configuration.md) |
 | Deploy on Kubernetes | [docs/kubernetes.md](docs/kubernetes.md) |
+| Reach every component through one address, or add my own component to it | [docs/gateway.md](docs/gateway.md) |
 | Get access to the images | [docs/images-and-access.md](docs/images-and-access.md) |
 | Build an image from source when it can't be pulled | [docs/building-images.md](docs/building-images.md) |
 | See which versions are tested together | [docs/versions.md](docs/versions.md) |

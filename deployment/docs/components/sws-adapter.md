@@ -13,6 +13,7 @@ converts the answer back.
 | Profile | `sws-adapter` (starts `sws` too) |
 | Image | `ghcr.io/ai4work-project/pilot-to-sws-adapter:<SWS_ADAPTER_TAG>` |
 | Address | http://localhost:8081 (`SWS_ADAPTER_PORT`) |
+| Through the gateway | http://sws-adapter.localhost:8088 ([gateway.md](../gateway.md)) |
 | Settings | `SWS_ADAPTER_PROFILE`: `logistics-real-time-adaption`, `healthcare-shift-replacement`, `education-course-adjustment` or `recommendation-review` |
 | Talks to | SWS at `http://sws:8080` inside the stack |
 

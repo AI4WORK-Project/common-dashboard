@@ -81,3 +81,16 @@ network. Before you do:
 - Do it only on a trusted network or VPN, or keep `BIND_ADDRESS=127.0.0.1` and put a
   reverse proxy with TLS and authentication on this machine in front of the web apps.
 - Check your firewall: Docker's published ports can bypass host firewall rules on Linux.
+
+## Gateway: "not deployed" page, or the gateway does not start
+
+- **"not deployed or not running" page**: the component at that address is not selected
+  (`COMPOSE_PROFILES`, or `<component>.enabled` on Kubernetes) or has not started. Check
+  `docker compose ps` and the component's logs. For your own route, check the address in
+  `set $upstream`: on Kubernetes it must be the full `<service>.<namespace>.svc.cluster.local` name.
+- **The gateway does not start**: a route file has a mistake. The log names the file and
+  line: `docker compose logs gateway`. Fix or remove the file, then `docker compose restart gateway`.
+- **"conflicting server name" in the log**: two route files use the same address. The
+  first one loaded (the built-in one) is used; give your route another prefix.
+- **`*.localhost` addresses don't open**: some older tools don't treat `*.localhost` as
+  this machine. Use a current browser, or `curl -H 'Host: sws.localhost' http://localhost:8088/`.

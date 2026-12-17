@@ -13,6 +13,7 @@ deployment and explains them in the tone and detail a user prefers.
 | Profile | `lta-arch` |
 | Image | `ghcr.io/ai4work-project/lta-arch:<LTA_ARCH_TAG>` (no image published yet) |
 | Address | http://localhost:8002 (`LTA_ARCH_PORT`); the container itself uses 8001 |
+| Through the gateway | http://lta-arch.localhost:8088 ([gateway.md](../gateway.md)) |
 
 ## Known limits
 

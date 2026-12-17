@@ -13,6 +13,7 @@ logistics, kiosk check-in logs), with optional AI assistance from a local LLM.
 | Profile | `what-if-tool` (starts `postgres`, `what-if-api`, `what-if-ui`, `what-if-gateway`) |
 | Images | `ghcr.io/ai4work-project/what-if-tool-ui` and `what-if-tool-backend`, tag `WHATIF_TAG` (no images published yet) |
 | Address | http://localhost:8090 (`WHATIF_PORT`) |
+| Through the gateway | http://what-if.localhost:8088 ([gateway.md](../gateway.md)) |
 | Settings | `POSTGRES_PASSWORD`, `WHATIF_JWT_SECRET`, `WHATIF_PUBLIC_URL`, `OLLAMA_URL` |
 
 Everything is served on one address by a small gateway: `/` is the web app, `/api/` the
@@ -41,4 +42,5 @@ the models the tool uses. If Ollama is not reachable the tool works without AI f
 ## Known limits
 
 - `WHATIF_PUBLIC_URL` must be the address people actually use (for example
-  `https://whatif.example.org` behind your proxy).
+  `https://whatif.example.org` behind your proxy, or `http://what-if.localhost:8088`
+  through the [gateway](../gateway.md)).

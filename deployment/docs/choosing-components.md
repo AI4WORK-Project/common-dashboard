@@ -58,6 +58,7 @@ characters like `& < > " @ :` would break the configuration.
 | `SWS_ADAPTER_PROFILE` | (empty) | The adapter's scenario: `logistics-real-time-adaption`, `healthcare-shift-replacement`, `education-course-adjustment` or `recommendation-review` |
 | `SEMBUS_ARTEFACTS_DIR` | `/artefacts` | `/artefacts` = mappings built into the bus image; `/site/artefacts` = your own from `CONFIG_DIR/semantic-bus/artefacts` |
 | `LTA_SHARP_JAVA_MEM` | `8g` | Java heap for PRISM in the LTA-SHARP planner |
+| `BASE_DOMAIN` | `localhost` | Domain of the [gateway](gateway.md)'s addresses (`sws.localhost`, ...) |
 | `WHATIF_PUBLIC_URL` | `http://localhost:8090` | Address people type in their browser to open the what-if tool |
 | `OLLAMA_URL` | `http://host.docker.internal:11434` | Where your Ollama runs (the default is this machine) |
 
@@ -89,6 +90,7 @@ Change one only if the port is already used on your machine.
 
 | Setting | Default | Service |
 |---|---|---|
+| `GATEWAY_PORT` | 8088 | The [gateway](gateway.md): every component at `<name>.<BASE_DOMAIN>` |
 | `SWS_PORT` | 8080 | SWS |
 | `SWS_ADAPTER_PORT` | 8081 | Adapter |
 | `SEMBUS_ADMIN_PORT` | 8082 | Semantic bus admin API |

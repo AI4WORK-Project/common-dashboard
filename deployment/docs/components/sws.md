@@ -14,6 +14,7 @@ involved, with an explanation.
 | Profile | `sws` (also started by `sws-adapter`) |
 | Image | `ghcr.io/ai4work-project/sliding-work-sharing:<SWS_TAG>` (amd64) |
 | Address | http://localhost:8080 (`SWS_PORT`) |
+| Through the gateway | http://sws.localhost:8088 ([gateway.md](../gateway.md)) |
 | Your files | `CONFIG_DIR/sws/application-<SWS_SCENARIO>.yml` and its `.fcl` rules, see [pilot-configuration.md](../pilot-configuration.md#sws-sws) |
 | Source | the public sliding-work-sharing repository of the AI4WORK-Project GitHub organisation |
 

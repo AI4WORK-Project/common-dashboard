@@ -13,6 +13,7 @@ optimal human-robot task plans. Has a web dashboard and a REST API.
 | Profile | `lta-sharp` |
 | Image | `ghcr.io/ai4work-project/lta-sharp:<LTA_SHARP_TAG>` (amd64; no image published yet) |
 | Address | http://localhost:8001 (`LTA_SHARP_PORT`), API docs at `/docs` |
+| Through the gateway | http://lta-sharp.localhost:8088 ([gateway.md](../gateway.md)) |
 | Settings | `LTA_SHARP_JAVA_MEM` (default `8g`; the 10-task demonstration needs `32g`) |
 | Data | uploads kept in the `lta-sharp-uploads` volume |
 

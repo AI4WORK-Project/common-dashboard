@@ -80,7 +80,16 @@ newer version of this repository with `helm upgrade ai4work charts/ai4work -n ai
 
 ## Reaching the components
 
-Services are internal to the cluster. Open one for a quick look:
+The gateway gives every component its own address, the same as with Compose:
+
+```bash
+kubectl -n ai4work port-forward svc/ai4work-gateway 8088:80
+```
+
+then open http://localhost:8088. To publish it under your own domain with one Ingress,
+see [gateway.md](gateway.md#using-it-on-kubernetes).
+
+Services are internal to the cluster. Open one directly for a quick look:
 
 ```bash
 kubectl -n ai4work port-forward svc/ai4work-sws 8080:8080
