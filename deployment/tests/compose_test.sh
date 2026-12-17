@@ -83,8 +83,8 @@ assert_rendered_contains_with "lta-arch" "BIND_ADDRESS=0.0.0.0" '"host_ip": "0.0
 
 # Final review: the gateway's upstreams are settings shared with Helm
 assert_rendered_contains "what-if-tool" '"WHATIF_API_UPSTREAM": "what-if-api:8000"'
-assert_rendered_contains "what-if-tool" '"WHATIF_UI_UPSTREAM": "what-if-ui:5173"'
-grep -q 'what-if-api:8000\|what-if-ui:5173' charts/ai4work/files/what-if-gateway.conf.template \
+assert_rendered_contains "what-if-tool" '"WHATIF_UI_UPSTREAM": "what-if-ui:80"'
+grep -q 'what-if-api:8000\|what-if-ui:80' charts/ai4work/files/what-if-gateway.conf.template \
   && fail "gateway template has no hard-coded upstream hosts" || ok "gateway template has no hard-coded upstream hosts"
 
 # An unreadable topics file (owner-only on Linux) is reported as such, not as missing
@@ -93,15 +93,14 @@ assert_rendered_contains "semantic-bus" "is not readable inside the container"
 # ARCH depends on an amd64-only binary (up-aries): it must run as amd64 everywhere
 assert_rendered_contains "lta-arch" '"platform": "linux/amd64"'
 
-# What-if tool runs the images its repository builds: the UI's Vite server, the backend
-# behind a start step that prepares the database
-assert_rendered_contains "what-if-tool" '"VITE_BACKEND_API_URL": "/api"'
-assert_rendered_contains "what-if-tool" '"VITE_OLLAMA_API_URL": "/ollama/api"'
-assert_rendered_contains "what-if-tool" '"--port"'
+# What-if tool: the web app is a static build served by nginx (never Vite's development
+# server); the backend runs behind a start step that prepares the database
+n="$(dc what-if-tool config --format json | grep -c '"dev"')"
+[ "$n" = "0" ] && ok "[what-if-tool] no development server" || fail "[what-if-tool] no development server" "found $n"
 assert_rendered_contains "what-if-tool" "/usr/src/ai4work/start.ts"
 assert_rendered_contains "what-if-tool" '"target": "/usr/src/app/uploads"'
 t=charts/ai4work/files/what-if-gateway.conf.template
 grep -q 'location /uploads/' $t && ok "gateway serves uploaded images from the API" || fail "gateway serves uploaded images from the API"
-grep -q 'proxy_set_header Host localhost;' $t && ok "gateway passes the UI server's host check" || fail "gateway passes the UI server's host check"
+grep -q 'Host localhost\|connection_upgrade' $t && fail "gateway does not work around a development server" || ok "gateway does not work around a development server"
 
 finish

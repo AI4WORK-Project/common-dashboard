@@ -28,9 +28,10 @@ the models the tool uses. If Ollama is not reachable the tool works without AI f
 
 - **Images**: the what_if_tool repository's own UI and backend images. Build them with
   `scripts/build-images.sh what-if-tool` (see [building-images.md](../building-images.md)).
-  For the backend, the script adds the database schema and a start step to the image.
-- **Web app**: served by its Vite server on port 5173, behind the gateway. It reads
-  `VITE_BACKEND_API_URL` (`/api`) and `VITE_OLLAMA_API_URL` (`/ollama/api`) when it starts.
+  The script builds the web app into static files served by nginx, and adds the
+  database schema and a start step to the backend image.
+- **Web app**: static files on port 80, behind the gateway. It calls `/api` and
+  `/ollama/api` relative to the page, so it works under any address.
 - **Backend**: on port 8000. Each start prepares the database before serving: a new
   database gets the full schema, and the tool's migrations then bring an existing one up
   to date. No sample data is loaded.

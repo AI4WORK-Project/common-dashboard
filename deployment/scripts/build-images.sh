@@ -132,7 +132,10 @@ build_what_if_tool() {
   ui="$REGISTRY/what-if-tool-ui:$tag"; api="$REGISTRY/what-if-tool-backend:$tag"
   dir="$(fetch what_if_tool WHATIF "$tag")"
   announce "$ui"
-  run docker build -t "$ui" "$dir/ui"
+  # The UI as its repository builds it, then built to static files served by nginx.
+  run docker build -t "ai4work-build/what-if-tool-ui-base:$tag" "$dir/ui"
+  run docker build -f components/what-if-tool/ui.Dockerfile --build-context ai4work=components/what-if-tool \
+    --build-arg "BASE=ai4work-build/what-if-tool-ui-base:$tag" -t "$ui" "$dir/ui"
   announce "$api"
   # The backend as its repository builds it, then the database setup and start step on top.
   run docker build -t "ai4work-build/what-if-tool-backend-base:$tag" "$dir/backend"

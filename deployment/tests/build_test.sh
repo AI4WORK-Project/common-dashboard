@@ -47,6 +47,7 @@ lacks "context-awareness: token value never printed" "$out" "secret-value"
 
 out="$(WHATIF_REF=main dry what-if-tool)"
 has "what-if-tool: builds the UI from its folder" "$out" "/what_if_tool/ui"
+has "what-if-tool: web app built to static files" "$out" "components/what-if-tool/ui.Dockerfile"
 has "what-if-tool: adds the database setup to the backend" "$out" "--build-context ai4work="
 for img in what-if-tool-ui what-if-tool-backend; do
   has "what-if-tool: builds $img" "$out" "image: ghcr.io/ai4work-project/$img:"

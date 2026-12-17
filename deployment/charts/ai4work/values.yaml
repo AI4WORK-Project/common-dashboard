@@ -77,9 +77,7 @@ ltaArch:
 whatIfUi:
   enabled: false
   image: {repository: ghcr.io/ai4work-project/what-if-tool-ui, tag: PENDING}
-  port: 5173
-  command: ["bun", "run", "dev", "--host", "0.0.0.0", "--port", "5173"]
-  env: {VITE_BACKEND_API_URL: /api, VITE_OLLAMA_API_URL: /ollama/api}
+  port: 80   # static build of the web app, served by nginx
 
 whatIfApi:
   enabled: false
@@ -102,6 +100,6 @@ whatIfGateway:
   env:
     OLLAMA_URL: ""   # where your Ollama runs, e.g. http://ollama.ai-tools:11434
     WHATIF_API_UPSTREAM: "{{ .Release.Name }}-what-if-api:8000"
-    WHATIF_UI_UPSTREAM: "{{ .Release.Name }}-what-if-ui:5173"
+    WHATIF_UI_UPSTREAM: "{{ .Release.Name }}-what-if-ui:80"
     NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$
   configFrom: {configMap: "{{ .Release.Name }}-what-if-gateway", mountPath: /etc/nginx/templates}

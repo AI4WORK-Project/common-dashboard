@@ -9,12 +9,8 @@ services:
     image: ghcr.io/ai4work-project/what-if-tool-ui:${WHATIF_TAG}
     profiles: [what-if-tool]
     restart: unless-stopped
-    # The web app is served by its Vite server, which reads these when it starts.
-    command: ["bun", "run", "dev", "--host", "0.0.0.0", "--port", "5173"]
-    environment:
-      # The web app calls these relative to the page, through the gateway.
-      VITE_BACKEND_API_URL: /api
-      VITE_OLLAMA_API_URL: /ollama/api
+    # Static build of the web app, served by nginx on port 80. It calls /api and
+    # /ollama/api relative to the page, through the gateway.
 
   what-if-api:
     image: ghcr.io/ai4work-project/what-if-tool-backend:${WHATIF_TAG}
@@ -44,7 +40,7 @@ services:
     environment:
       OLLAMA_URL: ${OLLAMA_URL}
       WHATIF_API_UPSTREAM: what-if-api:8000
-      WHATIF_UI_UPSTREAM: what-if-ui:5173
+      WHATIF_UI_UPSTREAM: what-if-ui:80
       NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$$  # nginx's own $$vars stay
     extra_hosts:
       - host.docker.internal:host-gateway  # lets Linux reach an Ollama running on the host
