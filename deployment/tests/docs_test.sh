@@ -51,4 +51,29 @@ for f in docs/choosing-components.md docs/pilot-configuration.md docs/kubernetes
 done
 grep -q "ai4work-rabbitmq" docs/kubernetes.md && ok "K8s docs name the RabbitMQ Service for context awareness" || fail "K8s docs name the RabbitMQ Service for context awareness"
 grep -q 'gitlab\\.unparallel' tests/guard_test.sh && fail "guard does not spell out an internal host" || ok "guard does not spell out an internal host"
+# 4. gateway: documented, and the route template in the docs matches the real route files
+grep -q '](docs/gateway.md)' README.md && ok "README links docs/gateway.md" || fail "README links docs/gateway.md"
+for s in siteRoutesConfigMap site-routes svc.cluster.local 'include /etc/nginx/ai4work/proxy.conf;' ai4work_default \
+         'have no login' '--dry-run=client -o yaml | kubectl -n ai4work apply -f -' 'no path' 'location /' 'proxy-body-size'; do
+  grep -qF -- "$s" docs/gateway.md 2>/dev/null && ok "gateway doc mentions $s" || fail "gateway doc mentions $s"
+done
+same="$(python3 - <<'PY'
+import re, pathlib
+def norm(t):
+    t = re.sub(r'# title: .*', '# title: X', t)
+    t = re.sub(r'server_name [^.\s]+\.', 'server_name X.', t)
+    t = re.sub(r'set \$upstream [^;]*;', 'set $upstream X;', t)
+    return t.strip()
+try:
+    doc = pathlib.Path('docs/gateway.md').read_text()
+    block = re.search(r'```nginx\n(# title:.*?)```', doc, re.S).group(1)
+except Exception:
+    print("no route template in docs/gateway.md"); raise SystemExit
+real = pathlib.Path('charts/ai4work/files/gateway/routes/sws.conf.template').read_text()
+real = real[real.index('# title:'):]
+print("same" if norm(block) == norm(real) else "differs:\n" + norm(block) + "\n---\n" + norm(real))
+PY
+)"
+[ "$same" = same ] && ok "docs route template matches the real route files" || fail "docs route template matches the real route files" "$same"
+
 finish

@@ -4,7 +4,7 @@
 # Runtime smoke test: starts real containers, checks them, removes them (volumes too).
 # Needs Docker and network access; components whose image is PENDING are skipped.
 source "$(dirname "$0")/lib.sh"
-export SWS_PORT=18080 KAFKA_EXTERNAL_PORT=19094
+export SWS_PORT=18080 KAFKA_EXTERNAL_PORT=19094 GATEWAY_PORT=18088
 if [ "$(uname)" = "Linux" ]; then export KAFKA_EXTERNAL_HOST=localhost; NET="--network host"
 else export KAFKA_EXTERNAL_HOST=host.docker.internal; NET=""; fi
 PROFILES="sws,semantic-bus"
@@ -20,6 +20,16 @@ for _ in $(seq 1 40); do
   [[ "$ans" == *"Sliding Decision Response"* ]] && break; sleep 3
 done
 [[ "$ans" == *"Sliding Decision Response"* ]] && ok "sws answers a sliding decision" || fail "sws answers a sliding decision" "$ans"
+
+# The same request through the gateway, at SWS's own address
+dc sws up -d gateway >/dev/null 2>&1
+gw=""
+for _ in $(seq 1 20); do
+  gw="$(curl -s -X POST "localhost:$GATEWAY_PORT/sliding-decision" -H 'Host: sws.localhost' -H 'Content-Type: application/json' \
+    -d '{"decisionStatus":"Sliding Decision Request","slidingDecisionInputParameters":{"numberOfTrucksInQueue":7,"positionOfTruckToBePrioritized":5,"materialUrgency":30,"operationalWorkload":80}}')"
+  [[ "$gw" == *"Sliding Decision Response"* ]] && break; sleep 1
+done
+[[ "$gw" == *"Sliding Decision Response"* ]] && [ "$gw" = "$ans" ] && ok "[gateway] SWS answers through the gateway" || fail "[gateway] SWS answers through the gateway" "$gw"
 
 # Kafka: topics created; a site system outside Docker publishes with the login; containers read it
 dc semantic-bus up -d --wait kafka >/dev/null 2>&1 && ok "kafka starts" || fail "kafka starts"

@@ -15,6 +15,7 @@ report. The original topics and their consumers are not touched.
 | Profile | `semantic-bus` (starts `kafka` and `kafka-topics`) |
 | Image | `ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline:<SEMBUS_TAG>` (no release yet) |
 | Admin API | http://localhost:8082 (`SEMBUS_ADMIN_PORT`): `/healthz`, `/readyz`, `/artefacts` |
+| Through the gateway | http://semantic-bus.localhost:8088 ([gateway.md](../gateway.md)) |
 | Your files | `CONFIG_DIR/kafka-topics.txt`, optional `CONFIG_DIR/semantic-bus/artefacts/`, see [pilot-configuration.md](../pilot-configuration.md#semantic-bus-semantic-bus-kafka-topicstxt) |
 
 ## Connecting your site's systems to Kafka

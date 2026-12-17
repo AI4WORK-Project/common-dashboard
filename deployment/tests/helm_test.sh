@@ -13,14 +13,14 @@ assert_render_fails() { local out; out="$(render "${@:3}")" && { fail "$1" "rend
 helm dependency build "$C" >/dev/null 2>&1
 out="$(helm lint "$C" 2>&1)" && ok "helm lint" || fail "helm lint" "$(tail -3 <<<"$out")"
 
-# Task 8: nothing selected -> nothing runs
+# Nothing selected -> only the gateway (the entry point) runs
 out="$(render)" && ok "defaults render" || fail "defaults render" "$(tail -2 <<<"$out")"
-assert_eq "defaults render no Deployment" "$(count_kind Deployment "$out")" 0
+assert_eq "defaults render only the gateway Deployment" "$(count_kind Deployment "$out")" 1
 assert_eq "defaults render no StatefulSet" "$(count_kind StatefulSet "$out")" 0
 
 # one simple component
 out="$(render --set sws.enabled=true --set sws.configFrom.configMap=sws-config)"
-assert_eq "sws -> one Deployment" "$(count_kind Deployment "$out")" 1
+assert_eq "sws -> one Deployment, plus the gateway" "$(count_kind Deployment "$out")" 2
 assert_has "sws Deployment name" "$out" "name: ai4work-sws"
 assert_eq "sws -> no StatefulSet (no broker)" "$(count_kind StatefulSet "$out")" 0
 assert_has "sws mounts site ConfigMap" "$out" "name: sws-config"
@@ -72,5 +72,36 @@ assert_has "gateway reaches the UI Service" "$all" 'value: "ai4work-what-if-ui:8
 assert_has "what-if API prepares its database on start" "$all" '/usr/src/ai4work/start.ts'
 assert_has "what-if uploads are kept" "$all" 'mountPath: /usr/src/app/uploads'
 grep -qE "^ +securityContext: \{fsGroup: 1000\}( |$)" <<<"$all" && ok "Kafka volume writable by its user (uid 1000)" || fail "Kafka volume writable by its user (uid 1000)"
+
+# Gateway: the same files as Compose, on by default, Ingress optional
+gw="$(render)"
+assert_has "gateway on by default" "$gw" "name: ai4work-gateway"
+assert_has "gateway Service on port 80" "$gw" "port: 80"
+for f in charts/ai4work/files/gateway/routes/*.conf.template; do
+  line="$(grep -m1 'server_name' "$f" | sed 's/^ *//')"
+  assert_has "gateway uses the same file as Compose: $(basename "$f")" "$gw" "$line"
+done
+assert_has "upstreams are full names" "$gw" 'value: "ai4work-sws.ai4work.svc.cluster.local:8080"'
+assert_has "semantic bus upstream follows its chart's naming" "$gw" 'value: "ai4work.ai4work.svc.cluster.local:8080"'
+assert_has "RabbitMQ upstream uses the fixed broker name" "$gw" 'value: "ai4work-rabbitmq.ai4work.svc.cluster.local:15672"'
+for v in $(grep -ho '\${[A-Z0-9_]*_UPSTREAM}' charts/ai4work/files/gateway/routes/*.conf.template | tr -d '${}' | sort -u); do
+  assert_has "[gateway] $v is set on Kubernetes" "$gw" "- name: $v"
+done
+assert_has "landing script is executable" "$gw" "mode: 0755"
+assert_eq "no Ingress by default" "$(count_kind Ingress "$gw")" 0
+ing="$(render --set gateway.ingress.enabled=true --set gateway.baseDomain=example.org --set gateway.ingress.tlsSecret=t)"
+assert_has "Ingress covers the domain" "$ing" 'host: "example.org"'
+assert_has "Ingress covers its subdomains" "$ing" 'host: "*.example.org"'
+assert_has "Ingress uses the TLS secret" "$ing" "secretName: t"
+assert_has "BASE_DOMAIN follows gateway.baseDomain" "$ing" 'value: "example.org"'
+assert_has "Ingress allows 50 MB uploads (ingress-nginx)" "$ing" 'nginx.ingress.kubernetes.io/proxy-body-size: 50m'
+assert_has "Ingress allows 20-minute requests (ingress-nginx)" "$ing" 'nginx.ingress.kubernetes.io/proxy-read-timeout: "1200"'
+ann="$(render --set gateway.ingress.enabled=true --set gateway.baseDomain=example.org --set gateway.ingress.annotations.my-controller/limit=big)"
+assert_has "Ingress annotations can be set" "$ann" 'my-controller/limit: big'
+site="$(render --set gateway.siteRoutesConfigMap=my-routes)"
+assert_has "site routes ConfigMap used when given" "$site" "name: my-routes"
+assert_has "site routes mounted where Compose mounts them" "$site" "mountPath: /etc/nginx/templates/site-routes"
+off="$(render --set gateway.enabled=false)"
+[[ "$off" != *"ai4work-gateway"* ]] && ok "gateway can be turned off" || fail "gateway can be turned off"
 
 finish

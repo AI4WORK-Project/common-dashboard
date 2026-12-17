@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: LTA-SHARP planner
+server {
+    listen 80;
+    server_name lta-sharp.${BASE_DOMAIN};
+    set $upstream http://${LTA_SHARP_UPSTREAM};
+    include /etc/nginx/ai4work/proxy.conf;
+}

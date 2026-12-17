@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: RabbitMQ management
+server {
+    listen 80;
+    server_name rabbitmq.${BASE_DOMAIN};
+    set $upstream http://${RABBITMQ_MGMT_UPSTREAM};
+    include /etc/nginx/ai4work/proxy.conf;
+}

@@ -11,6 +11,7 @@ Monitors configured data sources and publishes context events to RabbitMQ.
 |---|---|
 | Profile | `context-awareness` (starts `rabbitmq` and `context-awareness-config`) |
 | Image | `ghcr.io/ai4work-project/context-awareness/context-extraction:<CONTEXT_AWARENESS_TAG>` (no versioned image yet) |
+| Through the gateway | http://context-awareness.localhost:8088 ([gateway.md](../gateway.md)) |
 | Your files | `CONFIG_DIR/context-awareness/`, see [pilot-configuration.md](../pilot-configuration.md#context-awareness-context-awareness) |
 | Settings | `RABBITMQ_PASSWORD`, `CONTEXT_AWARENESS_TOKEN` (access token for the monitored data source) |
 

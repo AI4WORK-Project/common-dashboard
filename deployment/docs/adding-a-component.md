@@ -30,6 +30,12 @@ and internal addresses: `tests/guard_test.sh` fails otherwise.
    `docs/choosing-components.md`, and `docs/versions.md`.
 9. **Build from source**: a `build_<profile>` function in `scripts/build-images.sh` that
    builds the same image name Compose uses, and its row in `docs/building-images.md`.
+11. **Gateway** (web-facing components): a route file
+    `charts/ai4work/files/gateway/routes/<name>.conf.template` in the format of
+    [gateway.md](gateway.md#the-route-file) with `set $upstream http://${<NAME>_UPSTREAM};`,
+    and `<NAME>_UPSTREAM` in `infra/gateway.yaml` (`service:port`) and in `gateway.upstreams`
+    in `charts/ai4work/values.yaml` (full `….svc.cluster.local` name). The tests check
+    that both define it.
 10. **Licence**: every new file starts with the two SPDX lines (`SPDX-FileCopyrightText`
     and `SPDX-License-Identifier`). Files copied from a component keep that component's
     licence and copyright holder.

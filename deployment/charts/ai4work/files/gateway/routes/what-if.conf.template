@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: What-if tool
+server {
+    listen 80;
+    server_name what-if.${BASE_DOMAIN};
+    set $upstream http://${WHATIF_UPSTREAM};
+    include /etc/nginx/ai4work/proxy.conf;
+}

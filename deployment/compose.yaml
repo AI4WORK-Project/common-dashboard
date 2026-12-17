@@ -11,6 +11,8 @@ include:
     project_directory: .  # resolve CONFIG_DIR and other relative paths from the repo root
   - path: infra/postgres.yaml
     project_directory: .  # resolve CONFIG_DIR and other relative paths from the repo root
+  - path: infra/gateway.yaml
+    project_directory: .
   - path: components/sws/compose.yaml
     project_directory: .
   - path: components/sws-adapter/compose.yaml

@@ -103,3 +103,32 @@ whatIfGateway:
     WHATIF_UI_UPSTREAM: "{{ .Release.Name }}-what-if-ui:80"
     NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$
   configFrom: {configMap: "{{ .Release.Name }}-what-if-gateway", mountPath: /etc/nginx/templates}
+
+# The gateway: one entry point with an address per component (docs/gateway.md).
+# Same route files as Compose (files/gateway/). Without an Ingress, reach it with
+#   kubectl -n ai4work port-forward svc/ai4work-gateway 8088:80   ->  http://localhost:8088
+gateway:
+  enabled: true
+  baseDomain: localhost   # components are at <name>.<baseDomain>; set your own domain with the Ingress
+  image: {repository: nginx, tag: 1.29.3-alpine}
+  # Where each built-in route sends its traffic. Full names: nginx does not use DNS search domains.
+  upstreams:
+    SWS_UPSTREAM: "{{ .Release.Name }}-sws.{{ .Release.Namespace }}.svc.cluster.local:8080"
+    SWS_ADAPTER_UPSTREAM: "{{ .Release.Name }}-sws-adapter.{{ .Release.Namespace }}.svc.cluster.local:8081"
+    SEMBUS_UPSTREAM: "{{ .Release.Name }}.{{ .Release.Namespace }}.svc.cluster.local:8080"   # that chart names its Service after the release
+    CONTEXT_AWARENESS_UPSTREAM: "{{ .Release.Name }}-context-awareness.{{ .Release.Namespace }}.svc.cluster.local:8080"
+    LTA_SHARP_UPSTREAM: "{{ .Release.Name }}-lta-sharp.{{ .Release.Namespace }}.svc.cluster.local:8001"
+    LTA_ARCH_UPSTREAM: "{{ .Release.Name }}-lta-arch.{{ .Release.Namespace }}.svc.cluster.local:8001"
+    WHATIF_UPSTREAM: "{{ .Release.Name }}-what-if-gateway.{{ .Release.Namespace }}.svc.cluster.local:80"
+    RABBITMQ_MGMT_UPSTREAM: "ai4work-rabbitmq.{{ .Release.Namespace }}.svc.cluster.local:15672"   # fixed broker name
+  siteRoutesConfigMap: ""   # a ConfigMap with your own route files (docs/gateway.md)
+  ingress:
+    enabled: false
+    className: ""
+    tlsSecret: ""   # a TLS Secret covering <baseDomain> and *.<baseDomain>
+    # The Ingress must allow what the gateway allows (50 MB uploads, 20-minute requests).
+    # These are for ingress-nginx; other controllers ignore them (docs/gateway.md).
+    annotations:
+      nginx.ingress.kubernetes.io/proxy-body-size: 50m
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "1200"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "1200"

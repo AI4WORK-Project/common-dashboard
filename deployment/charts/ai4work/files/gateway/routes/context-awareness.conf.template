@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: Context awareness
+server {
+    listen 80;
+    server_name context-awareness.${BASE_DOMAIN};
+    set $upstream http://${CONTEXT_AWARENESS_UPSTREAM};
+    include /etc/nginx/ai4work/proxy.conf;
+}
