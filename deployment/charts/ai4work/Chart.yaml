@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 apiVersion: v2
 name: ai4work
 description: AI4Work components on Kubernetes. Turn components on with <component>.enabled in your values file.

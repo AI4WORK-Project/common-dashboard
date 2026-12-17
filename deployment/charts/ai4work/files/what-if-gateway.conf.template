@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # What-if tool gateway, shared by Compose and Helm. ${OLLAMA_URL}, ${WHATIF_API_UPSTREAM} and
 # ${WHATIF_UI_UPSTREAM} are filled in when nginx starts.
 server {

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Periscope (Kubernetes only)
 
 Periscope finds out what the workloads in a Kubernetes namespace are made of and opens

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Versions
 
 Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yaml`

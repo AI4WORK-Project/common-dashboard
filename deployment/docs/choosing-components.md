@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Choosing components
 
 Your deployment plan is the `.env` file (copied from `.env.example`). It is the only

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: AI4Work sliding-work-sharing contributors
+// SPDX-License-Identifier: EPL-2.0
+
 FUNCTION_BLOCK truckSchedulingSlidingDecisionRules	// Block definition (there may be more than one block per file)
 
 VAR_INPUT				// Define input variables

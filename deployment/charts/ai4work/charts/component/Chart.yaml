@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 apiVersion: v2
 name: component
 description: One AI4Work component (Deployment, Service, optional storage and Ingress). Used once per component through aliases.

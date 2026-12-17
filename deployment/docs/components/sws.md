@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Sliding Work Sharing (SWS)
 
 Decision support for dynamic work sharing between people and machines: given a work

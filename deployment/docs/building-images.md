@@ -1,0 +1,90 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
+# Building images from source
+
+Normally Docker Compose pulls each component's published image. If an image is not
+published, or you cannot pull it, build it yourself from the component's source code
+with `scripts/build-images.sh`. It builds each image under the exact name and tag that
+Compose uses, so `docker compose up -d` afterwards runs your build instead of pulling.
+
+## What you need
+
+- Docker, as for the rest of the deployment. The Java components are compiled inside a
+  Maven container, so you don't need Java or Maven installed.
+- Git and Bash. On Windows, run the script from WSL or Git Bash.
+- Read access to each component's repository. For a private one, be logged in to git
+  (for example with `gh auth login`, or an SSH key and `SOURCE_BASE_URL` set to
+  `git@github.com:AI4WORK-Project`).
+- Time and disk: the first build downloads build tools and dependencies (a few GB).
+  Later builds reuse the `ai4work-maven-cache` Docker volume.
+
+## Build
+
+From the `deployment` folder, with your `.env` ready:
+
+```bash
+scripts/build-images.sh
+```
+
+With no arguments it builds the components in `COMPOSE_PROFILES`. To build only some,
+name them:
+
+```bash
+scripts/build-images.sh sws lta-arch
+```
+
+Use `--dry-run` first to see what it would fetch and build, without doing it.
+
+Then start the stack as usual: `docker compose up -d`.
+
+## Which version gets built
+
+| Setting in `.env` | Meaning |
+|---|---|
+| `<X>_TAG` (e.g. `SWS_TAG`) | The image tag to build, the same setting Compose uses. A `PENDING` tag must be changed first, e.g. to `local` |
+| `<X>_REF` (e.g. `SWS_REF`) | Optional. The git tag, branch or commit to build. Without it, the script uses the git tag `v<tag>` or `<tag>` |
+| `SOURCE_BASE_URL` | Optional. Where the repositories live (default `https://github.com/AI4WORK-Project`); set it to use a mirror |
+| `BUILD_DIR` | Optional. Where sources are downloaded (default `.build-src`, ignored by git) |
+| `GITHUB_PACKAGES_USER`, `GITHUB_PACKAGES_TOKEN` | context-awareness only. Your GitHub user name and a token with only the `read:packages` permission: its libraries come from GitHub Packages, which asks for a login even for public packages. Set them in your shell rather than in `.env` |
+
+The prefixes are `SWS`, `SWS_ADAPTER`, `SEMBUS`, `CONTEXT_AWARENESS`, `LTA_SHARP` and
+`LTA_ARCH`. For components whose repository has no release tags yet (context-awareness,
+LTA-SHARP, LTA-ARCH), set `<X>_TAG=local` and `<X>_REF=main`, or the commit you want.
+
+## Per component
+
+| Component | Built from | Notes |
+|---|---|---|
+| `sws` | sliding-work-sharing | Maven, then its Dockerfile. Built for amd64, like the published image; slow on Apple Silicon (emulation) |
+| `sws-adapter` | pilot-to-sws-adapter | Also builds `sws`, which it needs |
+| `semantic-bus` | semantic-message-bus | Its Dockerfile compiles everything |
+| `context-awareness` | context-awareness | Maven with Jib, which writes the image as a file that is then loaded into Docker. Needs the GitHub Packages login above |
+| `lta-sharp` | lta-sharp | Compiles the PRISM model checker: the longest build. **Build it on an amd64 (x86-64) machine**: its Dockerfile only supports amd64, and under emulation on Apple Silicon its compile step fails |
+| `lta-arch` | lta-arch | Its Dockerfile. Built for amd64: its planner dependency has no Linux ARM version. Slow on Apple Silicon (emulation) |
+| `what-if-tool` | not possible yet | Its repository only has development images, which run the source from your disk with live reload. See [components/what-if-tool.md](components/what-if-tool.md) |
+
+## Building on one machine, running on another
+
+An image built on an amd64 machine runs on any amd64 machine, and on Apple Silicon under
+emulation. To move it without a registry:
+
+```bash
+docker save ghcr.io/ai4work-project/lta-sharp:local -o lta-sharp.tar
+docker load -i lta-sharp.tar
+```
+
+## On Kubernetes
+
+The cluster cannot see images on your machine. Push your builds to a registry the cluster
+can pull from, and point the chart at it:
+
+```bash
+docker tag ghcr.io/ai4work-project/lta-arch:local <your-registry>/lta-arch:local
+docker push <your-registry>/lta-arch:local
+```
+
+Then set `ltaArch.image.repository` and `ltaArch.image.tag` in your values file (and the
+same for each component you built).

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Context awareness: monitors data sources and publishes context events to RabbitMQ.
 # Config comes from ${CONFIG_DIR}/context-awareness. Files ending in .template have
 # ${VARIABLES} filled in from .env at start (so passwords stay out of config files);

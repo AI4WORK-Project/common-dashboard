@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Runtime smoke test: starts real containers, checks them, removes them (volumes too).
 # Needs Docker and network access; components whose image is PENDING are skipped.
 source "$(dirname "$0")/lib.sh"

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Adding a component (for maintainers)
 
 Checklist for adding a new AI4Work component. Keep the repository free of site data
@@ -23,9 +28,16 @@ and internal addresses: `tests/guard_test.sh` fails otherwise.
    `tests/compose_test.sh`; rendering in `tests/helm_test.sh`.
 8. **Docs**: `docs/components/<profile>.md`, a README row, the settings in
    `docs/choosing-components.md`, and `docs/versions.md`.
+9. **Build from source**: a `build_<profile>` function in `scripts/build-images.sh` that
+   builds the same image name Compose uses, and its row in `docs/building-images.md`.
+10. **Licence**: every new file starts with the two SPDX lines (`SPDX-FileCopyrightText`
+    and `SPDX-License-Identifier`). Files copied from a component keep that component's
+    licence and copyright holder.
 
 Run all checks before opening a pull request:
 
 ```bash
-bash tests/guard_test.sh && bash tests/compose_test.sh && bash tests/helm_test.sh && bash tests/docs_test.sh
+bash tests/guard_test.sh && bash tests/compose_test.sh && bash tests/helm_test.sh && bash tests/docs_test.sh && bash tests/build_test.sh
 ```
+
+and, from the repository root, `pipx run 'reuse[charset-normalizer]' lint` (licence information on every file).

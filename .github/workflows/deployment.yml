@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 name: deployment
 on:
   push:
@@ -28,6 +30,11 @@ jobs:
         run: bash tests/compose_test.sh
       - name: Documentation links and coverage
         run: bash tests/docs_test.sh
+      - name: Build-from-source script (dry run)
+        run: bash tests/build_test.sh
+      - name: Licence information on every file (REUSE)
+        working-directory: .
+        run: pipx run 'reuse[charset-normalizer]' lint
 
   helm:
     runs-on: ubuntu-latest

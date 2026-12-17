@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 source "$(dirname "$0")/lib.sh"
 
 # Task 1: nothing selected -> nothing runs
@@ -87,5 +89,8 @@ grep -q 'what-if-api:8000\|what-if-ui:80' charts/ai4work/files/what-if-gateway.c
 
 # An unreadable topics file (owner-only on Linux) is reported as such, not as missing
 assert_rendered_contains "semantic-bus" "is not readable inside the container"
+
+# ARCH depends on an amd64-only binary (up-aries): it must run as amd64 everywhere
+assert_rendered_contains "lta-arch" '"platform": "linux/amd64"'
 
 finish

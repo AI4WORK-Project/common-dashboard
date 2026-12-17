@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Single-node Kafka (KRaft) shipped with the stack, plus a one-shot job that
 # creates the topics listed in ${CONFIG_DIR}/kafka-topics.txt.
 # Containers use kafka:9092 (inside the Docker network only). Your site's systems use

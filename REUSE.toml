@@ -1,0 +1,12 @@
+# Licence information for files that cannot carry a header comment.
+version = 1
+
+[[annotations]]
+path = ["**/.gitkeep", "deployment/charts/ai4work/Chart.lock"]
+SPDX-FileCopyrightText = "2026 AI4Work Project contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "deployment/charts/ai4work/charts/semantic-bus/dashboards/**"
+SPDX-FileCopyrightText = "2026 Unparallel Innovation, Lda."
+SPDX-License-Identifier = "MIT"

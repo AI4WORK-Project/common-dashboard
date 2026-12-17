@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+*/ -}}
 {{- if .Values.semanticBus.enabled }}
 {{- if not .Values.kafka.topics }}{{ fail "kafka.topics is required: list the topics your bus routes use (docs/kubernetes.md)" }}{{ end }}
 {{- $topics := .Values.kafka.topics }}

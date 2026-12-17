@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # AI4Work on Kubernetes. Every component is off; turn on what you need in your own
 # values file (start from values-example.yaml). Install one release per namespace:
 # the shared brokers use fixed names (ai4work-kafka, ai4work-rabbitmq, ai4work-postgres).

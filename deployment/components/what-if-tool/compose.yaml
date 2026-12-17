@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # What-if tool: compare alternative scenarios (education, yard logistics, kiosk logs).
 # One address for everything: http://localhost:${WHATIF_PORT}
 #   /         web app          /api/     backend          /ollama/  your Ollama (AI features)

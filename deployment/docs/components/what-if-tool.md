@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # What-if tool
 
 A web application to compare alternative scenarios (education course planning, yard
@@ -27,6 +32,11 @@ These images do not exist yet. When the what-if team publishes them, they must:
   when the container starts.
 - Backend: start with `bun run start` on port `PORT` (8000) and create or update its
   database schema on start.
+
+The what_if_tool repository today has only development images: they run the source code
+mounted from disk with live reload, the UI is a Vite development server on port 5173, and
+the backend has no `start` script. So [building from source](../building-images.md) is
+not possible for this component until production images exist.
 
 ## Known limits
 

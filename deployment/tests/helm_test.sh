@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Helm chart checks (CI-only).
 source "$(dirname "$0")/lib.sh"
 C=charts/ai4work

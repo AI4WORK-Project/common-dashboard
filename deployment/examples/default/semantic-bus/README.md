@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Semantic bus: site artefacts (optional)
 
 By default the bus uses the mappings, SHACL shapes and routes built into its image.

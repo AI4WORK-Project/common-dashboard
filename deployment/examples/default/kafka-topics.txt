@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # One topic per line: <topic> <partitions> [key=value ...]
 # These are the topics of the semantic bus's public manufacturing sample.
 mfg.schedule.output           3

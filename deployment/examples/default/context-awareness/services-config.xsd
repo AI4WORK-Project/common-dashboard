@@ -1,3 +1,7 @@
+<!--
+SPDX-FileCopyrightText: 2024 ATB – Institut für angewandte Systemtechnik Bremen GmbH
+SPDX-License-Identifier: EPL-2.0
+-->
 <xs:schema attributeFormDefault="unqualified" elementFormDefault="qualified" targetNamespace="http://www.atb-bremen.de"
            xmlns:xs="http://www.w3.org/2001/XMLSchema">
     <xs:element name="config">

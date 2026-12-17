@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+*/ -}}
 {{- /* Aliases are camelCase (swsAdapter); Kubernetes names must be lowercase (sws-adapter). */ -}}
 {{- define "component.name" -}}
 {{- .Chart.Name | kebabcase -}}
