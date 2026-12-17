@@ -87,7 +87,10 @@ data:
   periscope-realm.json: |
     {
       "realm": "periscope",
-      "requiredActions": [{ "alias": "VERIFY_PROFILE", "name": "Verify Profile", "enabled": false }],
+      "requiredActions": [
+        { "alias": "VERIFY_PROFILE", "name": "Verify Profile", "enabled": false },
+        { "alias": "UPDATE_PASSWORD", "name": "Update Password", "providerId": "UPDATE_PASSWORD", "enabled": true, "defaultAction": false, "priority": 30 }
+      ],
       "enabled": true,
       "registrationAllowed": false,
       "clients": [
@@ -159,17 +162,17 @@ data:
       ]{{- if .Values.keycloak.seedDemoUsers }},
       "users": [
         {
-          "username": "demo", "enabled": true, "emailVerified": true, "email": "demo@periscope.example.com",
+          "username": "demo", "enabled": true, "emailVerified": true, "email": "demo@periscope.example.com", "requiredActions": ["UPDATE_PASSWORD"],
           "groups": ["/team:demo"],
           "credentials": [{ "type": "password", "value": "demo", "temporary": true }]
         },
         {
-          "username": "admin", "enabled": true, "emailVerified": true, "email": "admin@periscope.example.com",
+          "username": "admin", "enabled": true, "emailVerified": true, "email": "admin@periscope.example.com", "requiredActions": ["UPDATE_PASSWORD"],
           "groups": ["/role:admin"],
           "credentials": [{ "type": "password", "value": "admin", "temporary": true }]
         },
         {
-          "username": "viewer", "enabled": true, "emailVerified": true, "email": "viewer@periscope.example.com",
+          "username": "viewer", "enabled": true, "emailVerified": true, "email": "viewer@periscope.example.com", "requiredActions": ["UPDATE_PASSWORD"],
           "groups": ["/team:demo"],
           "credentials": [{ "type": "password", "value": "viewer", "temporary": true }]
         }

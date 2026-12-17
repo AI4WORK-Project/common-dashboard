@@ -122,7 +122,10 @@ done
 [[ "$pr" != *'"username": "admin"'* && "$pr" != *'"value": "demo"'* ]] && ok "periscope: no demo logins by default" || fail "periscope: no demo logins by default"
 demo="$(helm template periscope "$P" "${PS[@]}" --set keycloak.seedDemoUsers=true 2>&1)"
 assert_has "periscope: demo logins only on request" "$demo" '"username": "demo"'
-[[ "$demo" != *'"temporary": false'* ]] && ok "periscope: demo passwords must be changed at first login" || fail "periscope: demo passwords must be changed at first login"
+# Keycloak ignores "temporary" on realm import; only the required action forces the change
+[ "$(grep -c '"requiredActions": \["UPDATE_PASSWORD"\]' <<<"$demo")" = 3 ] && ok "periscope: demo passwords must be changed at first login" || fail "periscope: demo passwords must be changed at first login"
+# The realm's own required-action list replaces Keycloak's defaults: without this entry no password change is ever asked
+grep -q '"providerId": "UPDATE_PASSWORD", "enabled": true' <<<"$pr" && ok "periscope: realm can force a password change" || fail "periscope: realm can force a password change"
 [[ "$pr" != *"start-dev"* ]] && ok "periscope: Keycloak runs in production mode" || fail "periscope: Keycloak runs in production mode"
 kcenv="$(grep -A2 'name: KEYCLOAK_ADMIN_PASSWORD' <<<"$pr")"
 [[ "$kcenv" == *"secretKeyRef"* && "$pr" != *"value: \"t-admin\""* ]] && ok "periscope: Keycloak admin password comes from a Secret" || fail "periscope: Keycloak admin password comes from a Secret" "$kcenv"
@@ -130,5 +133,11 @@ kcing="$(perl -0777 -ne 'print grep { /kind: Ingress/ && /name: \S+-keycloak\n/ 
 [[ "$kcing" == *"path: /realms"* && "$kcing" != *"path: /admin"* && "$kcing" != *"path: /"$'\n'* ]] && ok "periscope: Keycloak admin console not on the Ingress" || fail "periscope: Keycloak admin console not on the Ingress" "$kcing"
 role="$(awk '/kind: ClusterRole$/,/^---/' <<<"$pr")"
 [[ -n "$role" && "$role" != *secrets* && "$role" != *configmaps* ]] && ok "periscope: no cluster-wide Secret or ConfigMap access" || fail "periscope: no cluster-wide Secret or ConfigMap access"
+
+# Periscope deploys its cluster-map and metrics tools in its own namespace, with its own account
+own="$(perl -0777 -ne 'print grep { /kind: Role\n/ } split /^---$/m' <<<"$pr")"
+bind="$(perl -0777 -ne 'print grep { /kind: RoleBinding\n/ } split /^---$/m' <<<"$pr")"
+[[ "$own" == *"namespace: periscope"* && "$own" == *'"secrets"'* && "$own" == *'"create"'* ]] && ok "periscope: own-namespace role in the chart" || fail "periscope: own-namespace role in the chart" "$own"
+[[ "$bind" == *"name: periscope-periscope"$'\n'"    namespace: periscope"* ]] && ok "periscope: own-namespace role bound to the chart's account" || fail "periscope: own-namespace role bound to the chart's account" "$bind"
 
 finish

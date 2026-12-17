@@ -1697,13 +1697,7 @@ func (api *apiServer) spawnUserMetrics(ctx context.Context, sess session.Session
 	if err != nil {
 		return storeNS, name, err
 	}
-	// platform identity when available (in-cluster); local/dev mode has
-	// none — the user's own kubeconfig deploys their own store instead.
-	// (Unconditional platClient here panicked the server in dev mode.)
-	deployClient := api.platClient
-	if deployClient == nil {
-		deployClient = uc.Client
-	}
+	deployClient := api.deployClientFor(storeNS, uc)
 	for _, o := range objs {
 		typed, ok := o.(ctrlclient.Object)
 		if !ok {
@@ -1748,6 +1742,17 @@ func (api *apiServer) spawnUserMetrics(ctx context.Context, sess session.Session
 	api.clusters.SetMetricsAddr(sess.Username, "default", storeNS+"/"+name)
 	api.log.Info("metrics store + shipper started", "user", sess.Username, "ns", storeNS, "store", name)
 	return storeNS, name, nil
+}
+
+// deployClientFor: the identity that deploys a per-user tool into ns. Periscope's own
+// account only in its own namespace (toolNS); anywhere else the user's identity, so the
+// user's cluster RBAC stays the gate and the platform needs no rights in user namespaces.
+// Local/dev mode has no platform account: always the user's.
+func (api *apiServer) deployClientFor(ns string, uc *userclusters.Cluster) ctrlclient.Client {
+	if api.platClient != nil && ns == api.toolNS {
+		return api.platClient
+	}
+	return uc.Client
 }
 
 // probeServicesProxy: SSAR — may the identity proxy to services in ns?

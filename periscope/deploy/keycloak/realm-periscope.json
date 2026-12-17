@@ -1,7 +1,10 @@
 {
   "realm": "periscope",
   "enabled": true,
-  "requiredActions": [{ "alias": "VERIFY_PROFILE", "name": "Verify Profile", "enabled": false }],
+  "requiredActions": [
+    { "alias": "VERIFY_PROFILE", "name": "Verify Profile", "enabled": false },
+    { "alias": "UPDATE_PASSWORD", "name": "Update Password", "providerId": "UPDATE_PASSWORD", "enabled": true, "defaultAction": false, "priority": 30 }
+  ],
   "registrationAllowed": false,
   "clients": [
     {

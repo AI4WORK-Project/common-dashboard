@@ -32,8 +32,7 @@ rules:
     resources: ["statefulsets"]
     verbs: ["get", "list", "watch"]
   # No Secrets or ConfigMaps cluster-wide: tool credentials reach the tool pods as
-  # secretKeyRef only, and the platform namespace has its own Role
-  # (deploy/rbac-periscope-tools.yaml).
+  # secretKeyRef only. Write access is limited to Periscope's own namespace (Role below).
   # NetworkPolicies - optional, for tool connectivity checks
   - apiGroups: ["networking.k8s.io"]
     resources: ["networkpolicies"]
@@ -56,5 +55,44 @@ subjects:
 roleRef:
   kind: ClusterRole
   name: {{ include "periscope.fullname" . }}
+  apiGroup: rbac.authorization.k8s.io
+---
+# Periscope's own namespace: the per-user cluster map (Headlamp) and metrics store run
+# here, created with Periscope's own account.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "periscope.fullname" . }}-tools
+  namespace: {{ .Release.Namespace }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "secrets", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "periscope.fullname" . }}-tools
+  namespace: {{ .Release.Namespace }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "periscope.fullname" . }}
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: Role
+  name: {{ include "periscope.fullname" . }}-tools
   apiGroup: rbac.authorization.k8s.io
 {{- end }}
