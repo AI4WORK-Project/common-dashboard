@@ -15,3 +15,8 @@ SPDX-License-Identifier = "MIT"
 path = ["periscope/**/*.json", "periscope/**/*.png", "periscope/server/go.sum"]
 SPDX-FileCopyrightText = "2026 Unparallel Innovation, Lda."
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "assets/eu-funded.png"
+SPDX-FileCopyrightText = "European Union"
+SPDX-License-Identifier = "LicenseRef-EU-Emblem"
