@@ -1,8 +1,11 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # ARCH hybrid planner: verified task plans, plan adaptation and plan explanations.
 # UI and API at http://localhost:${LTA_ARCH_PORT}.
 services:
   lta-arch:
     image: ghcr.io/ai4work-project/lta-arch:${LTA_ARCH_TAG}
+    platform: linux/amd64  # its planner dependency (up-aries) ships no Linux ARM binary; Apple Silicon runs it emulated
     profiles: [lta-arch]
     restart: unless-stopped
     ports:

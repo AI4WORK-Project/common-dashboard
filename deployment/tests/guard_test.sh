@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Confidentiality guard: no internal hosts, no literal secrets, no site config committed.
 set -uo pipefail
 cd "$(dirname "$0")/.."

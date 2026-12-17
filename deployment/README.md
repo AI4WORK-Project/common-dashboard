@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # AI4Work deployment
 
 Deploy the AI4Work components you choose on your own machine or server, with
@@ -10,20 +15,17 @@ repository contains no pilot or site data.
 
 ## Components
 
-| Component | Profile | What it does | Web address (default) | Status |
-|---|---|---|---|---|
-| [Sliding Work Sharing](docs/components/sws.md) | `sws` | Decides how much autonomy a machine gets in a work situation | http://localhost:8080 | ready |
-| [Pilot-to-SWS adapter](docs/components/sws-adapter.md) | `sws-adapter` | Translates a scenario's own data format to SWS and back (starts SWS too) | http://localhost:8081 | ready |
-| [Semantic message bus](docs/components/semantic-bus.md) | `semantic-bus` | Turns Kafka messages into validated, ontology-typed JSON-LD | http://localhost:8082 (admin) | image pending |
-| [Context awareness](docs/components/context-awareness.md) | `context-awareness` | Monitors data sources and publishes context events | — | image pending |
-| [LTA-SHARP planner](docs/components/lta-sharp.md) | `lta-sharp` | Optimal human-robot task plans (PRISM) | http://localhost:8001 | image pending |
-| [ARCH planner](docs/components/lta-arch.md) | `lta-arch` | Verified, adaptable task plans with explanations | http://localhost:8002 | image pending |
-| [What-if tool](docs/components/what-if-tool.md) | `what-if-tool` | Compare alternative scenarios, with optional AI assistance | http://localhost:8090 | image pending |
-| [Periscope](docs/components/periscope.md) | — (Kubernetes only) | Inspect what runs in a Kubernetes namespace | — | public release pending |
-| [Digital Twin Management System](docs/components/dtms.md) | — | — | — | not yet deployable |
-
-**image pending** means the deployment files and docs are here, but the component's
-team has not published a container image yet. See [docs/versions.md](docs/versions.md).
+| Component | Profile | What it does | Web address (default) |
+|---|---|---|---|
+| [Sliding Work Sharing](docs/components/sws.md) | `sws` | Decides how much autonomy a machine gets in a work situation | http://localhost:8080 |
+| [Pilot-to-SWS adapter](docs/components/sws-adapter.md) | `sws-adapter` | Translates a scenario's own data format to SWS and back (starts SWS too) | http://localhost:8081 |
+| [Semantic message bus](docs/components/semantic-bus.md) | `semantic-bus` | Turns Kafka messages into validated, ontology-typed JSON-LD | http://localhost:8082 (admin) |
+| [Context awareness](docs/components/context-awareness.md) | `context-awareness` | Monitors data sources and publishes context events | — |
+| [LTA-SHARP planner](docs/components/lta-sharp.md) | `lta-sharp` | Optimal human-robot task plans (PRISM) | http://localhost:8001 |
+| [ARCH planner](docs/components/lta-arch.md) | `lta-arch` | Verified, adaptable task plans with explanations | http://localhost:8002 |
+| [What-if tool](docs/components/what-if-tool.md) | `what-if-tool` | Compare alternative scenarios, with optional AI assistance | http://localhost:8090 |
+| [Periscope](docs/components/periscope.md) | — (Kubernetes only) | Inspect what runs in a Kubernetes namespace | — |
+| [Digital Twin Management System](docs/components/dtms.md) | — | — | — |
 
 ## Before you start
 
@@ -31,8 +33,8 @@ team has not published a container image yet. See [docs/versions.md](docs/versio
   (`docker compose version`).
 - Enough memory for what you pick: most components need under 1 GB; the LTA-SHARP
   planner needs **8 GB or more** (up to 32 GB for large scenarios).
-- While the AI4Work images are private, a GitHub login for pulling them: see
-  [docs/images-and-access.md](docs/images-and-access.md).
+- If a component's image can't be pulled, you can build it from its source code: see
+  [docs/building-images.md](docs/building-images.md).
 
 ## Quick start (Docker Compose)
 
@@ -82,6 +84,7 @@ your site's own configuration, see [docs/pilot-configuration.md](docs/pilot-conf
 | Use my site's own configuration files | [docs/pilot-configuration.md](docs/pilot-configuration.md) |
 | Deploy on Kubernetes | [docs/kubernetes.md](docs/kubernetes.md) |
 | Get access to the images | [docs/images-and-access.md](docs/images-and-access.md) |
+| Build an image from source when it can't be pulled | [docs/building-images.md](docs/building-images.md) |
 | See which versions are tested together | [docs/versions.md](docs/versions.md) |
 | Upgrade | [docs/upgrading.md](docs/upgrading.md) |
 | Fix a problem | [docs/troubleshooting.md](docs/troubleshooting.md) |
@@ -97,4 +100,6 @@ your site's own configuration, see [docs/pilot-configuration.md](docs/pilot-conf
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Each component is distributed under its own licence.
+MIT, see [LICENSE](../LICENSE). The sample files copied from sliding-work-sharing and
+context-awareness (`examples/default/sws/`, `examples/default/context-awareness/`) keep
+their original EPL-2.0 licence. Each component is distributed under its own licence.

@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+*/ -}}
 {{- /* Settings a component cannot run without: fail at install time, not at runtime. */ -}}
 {{- if .Values.sws.enabled }}{{ $_ := required "sws.configFrom.configMap is required: create a ConfigMap from your SWS scenario files (docs/kubernetes.md)" .Values.sws.configFrom.configMap }}{{ end }}
 {{- if .Values.swsAdapter.enabled }}{{ $_ := required "swsAdapter.env.SPRING_PROFILES_ACTIVE is required (the scenario profile)" .Values.swsAdapter.env.SPRING_PROFILES_ACTIVE }}{{ end }}

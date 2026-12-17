@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Semantic message bus
 
 A Kafka Streams application: it reads messages from existing Kafka topics, maps them to

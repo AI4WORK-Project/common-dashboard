@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # LTA-SHARP planner: turns building/task JSON into PRISM models and returns optimal
 # human-robot plans. UI at http://localhost:${LTA_SHARP_PORT}, API docs at /docs.
 # Large scenarios need a lot of memory: raise LTA_SHARP_JAVA_MEM (e.g. 32g).

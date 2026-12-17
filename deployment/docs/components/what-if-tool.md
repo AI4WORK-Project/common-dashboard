@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # What-if tool
 
 A web application to compare alternative scenarios (education course planning, yard
@@ -19,14 +24,19 @@ backend and `/ollama/` your Ollama. Only the three Ollama calls the app uses
 Run Ollama yourself, on this machine (the default `OLLAMA_URL`) or elsewhere, and pull
 the models the tool uses. If Ollama is not reachable the tool works without AI features.
 
-## What the images must provide
+## How it runs
 
-These images do not exist yet. When the what-if team publishes them, they must:
-
-- UI: serve the built web app on port 80, reading `BACKEND_API_URL` and `OLLAMA_API_URL`
-  when the container starts.
-- Backend: start with `bun run start` on port `PORT` (8000) and create or update its
-  database schema on start.
+- **Images**: the what_if_tool repository's own UI and backend images. Build them with
+  `scripts/build-images.sh what-if-tool` (see [building-images.md](../building-images.md)).
+  The script builds the web app into static files served by nginx, and adds the
+  database schema and a start step to the backend image.
+- **Web app**: static files on port 80, behind the gateway. It calls `/api` and
+  `/ollama/api` relative to the page, so it works under any address.
+- **Backend**: on port 8000. Each start prepares the database before serving: a new
+  database gets the full schema, and the tool's migrations then bring an existing one up
+  to date. No sample data is loaded.
+- **Uploaded images**: kept in the `what-if-uploads` volume (on Kubernetes, a 1 GiB
+  volume) and served under `/uploads/`.
 
 ## Known limits
 

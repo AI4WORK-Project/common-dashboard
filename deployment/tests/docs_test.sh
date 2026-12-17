@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Documentation checks: every relative link resolves, every component is documented,
 # Periscope is referenced only through placeholders.
 source "$(dirname "$0")/lib.sh"

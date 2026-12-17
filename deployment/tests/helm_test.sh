@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Helm chart checks (CI-only).
 source "$(dirname "$0")/lib.sh"
 C=charts/ai4work
@@ -66,6 +68,9 @@ badnames="$(grep -oE '(^  name: |^        - name: |app.kubernetes.io/name: )[^,}
 assert_has "adapter Service is ai4work-sws-adapter" "$all" "name: ai4work-sws-adapter"
 assert_has "gateway reaches the API Service" "$all" 'value: "ai4work-what-if-api:8000"'
 assert_has "gateway reaches the UI Service" "$all" 'value: "ai4work-what-if-ui:80"'
+! grep -qE '^ +- dev$' <<<"$all" && ok "what-if UI runs no development server" || fail "what-if UI runs no development server"
+assert_has "what-if API prepares its database on start" "$all" '/usr/src/ai4work/start.ts'
+assert_has "what-if uploads are kept" "$all" 'mountPath: /usr/src/app/uploads'
 grep -qE "^ +securityContext: \{fsGroup: 1000\}( |$)" <<<"$all" && ok "Kafka volume writable by its user (uid 1000)" || fail "Kafka volume writable by its user (uid 1000)"
 
 finish

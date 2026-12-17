@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # What-if tool gateway, shared by Compose and Helm. ${OLLAMA_URL}, ${WHATIF_API_UPSTREAM} and
 # ${WHATIF_UI_UPSTREAM} are filled in when nginx starts.
 server {
@@ -23,6 +25,12 @@ server {
         proxy_send_timeout 1200s;
     }
     location /ollama/ { return 403; }
+
+    # Images people upload, served by the backend.
+    location /uploads/ {
+        proxy_pass http://${WHATIF_API_UPSTREAM};
+        proxy_set_header Host $host;
+    }
 
     location / {
         proxy_pass http://${WHATIF_UI_UPSTREAM};

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Kubernetes (optional)
 
 The `charts/ai4work` Helm chart deploys the same components as Docker Compose. Every

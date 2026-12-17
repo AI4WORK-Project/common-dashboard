@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # LTA-SHARP planner
 
 Transforms building and task JSON files into PRISM probabilistic models and computes

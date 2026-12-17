@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Postgres shipped with the stack (used by the what-if tool). Not exposed on the host.
 services:
   postgres:

@@ -1,3 +1,7 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+*/ -}}
 {{- if .Values.enabled }}
 {{- $name := include "component.fullname" . }}
 apiVersion: apps/v1

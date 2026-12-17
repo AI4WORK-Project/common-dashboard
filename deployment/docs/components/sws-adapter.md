@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Pilot-to-SWS adapter
 
 Receives a scenario's own input data, converts it to the generic SWS API, calls SWS and

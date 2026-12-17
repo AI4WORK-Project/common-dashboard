@@ -1,7 +1,13 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Images and access
 
-This repository never builds images; it pulls the images each component team publishes
-to the GitHub Container Registry (`ghcr.io/ai4work-project/...`).
+By default the deployment pulls the images each component team publishes to the GitHub
+Container Registry (`ghcr.io/ai4work-project/...`). If an image is not published or you
+cannot pull it, build it from source instead: see [building-images.md](building-images.md).
 
 ## While the images are private
 

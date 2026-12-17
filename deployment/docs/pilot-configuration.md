@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Your site's configuration
 
 This repository contains **no pilot or site data**. Whoever deploys provides it.

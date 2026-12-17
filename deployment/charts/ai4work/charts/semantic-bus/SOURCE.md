@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+-->
+
 # Source of this chart
 
 Verbatim copy of `deploy/helm/semantic-bus` from the public

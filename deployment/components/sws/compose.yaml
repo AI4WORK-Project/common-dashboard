@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Sliding Work Sharing (SWS): decision support on how much autonomy a machine gets.
 # Reads ${CONFIG_DIR}/sws/application-${SWS_SCENARIO}.yml (one file per scenario).
 services:

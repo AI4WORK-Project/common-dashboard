@@ -1,4 +1,7 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 .env
 config/*
 !config/README.md
 !config/.gitkeep
+.build-src/

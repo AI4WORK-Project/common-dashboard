@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # RabbitMQ shipped with the stack. Site systems connect on ${RABBITMQ_PORT};
 # it listens on ${BIND_ADDRESS} (default 127.0.0.1).
 services:

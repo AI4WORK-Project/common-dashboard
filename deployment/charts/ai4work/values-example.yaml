@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Example values: copy to a file OUTSIDE this repository (e.g. ~/ai4work/my-values.yaml),
 # fill in, then: helm install ai4work charts/ai4work -n ai4work --create-namespace -f ~/ai4work/my-values.yaml
 # Never commit a values file that holds passwords.

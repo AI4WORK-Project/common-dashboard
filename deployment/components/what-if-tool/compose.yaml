@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # What-if tool: compare alternative scenarios (education, yard logistics, kiosk logs).
 # One address for everything: http://localhost:${WHATIF_PORT}
 #   /         web app          /api/     backend          /ollama/  your Ollama (AI features)
@@ -7,10 +9,8 @@ services:
     image: ghcr.io/ai4work-project/what-if-tool-ui:${WHATIF_TAG}
     profiles: [what-if-tool]
     restart: unless-stopped
-    environment:
-      # The web app calls these relative to the page, through the gateway.
-      BACKEND_API_URL: /api
-      OLLAMA_API_URL: /ollama/api
+    # Static build of the web app, served by nginx on port 80. It calls /api and
+    # /ollama/api relative to the page, through the gateway.
 
   what-if-api:
     image: ghcr.io/ai4work-project/what-if-tool-backend:${WHATIF_TAG}
@@ -27,7 +27,10 @@ services:
       APP_BASE_URL: ${WHATIF_PUBLIC_URL}
       API_BASE_URL: ${WHATIF_PUBLIC_URL}
     # Checked at start so the secret is only required when the what-if tool runs.
-    entrypoint: ["sh", "-c", "[ -n \"$$JWT_SECRET\" ] || { echo 'what-if-api: WHATIF_JWT_SECRET must be set in .env' >&2; exit 1; }; exec bun run start"]
+    entrypoint: ["sh", "-c", "[ -n \"$$JWT_SECRET\" ] || { echo 'what-if-api: WHATIF_JWT_SECRET must be set in .env' >&2; exit 1; }; exec bun /usr/src/ai4work/start.ts"]
+    # start.ts prepares the database (schema on first start, then migrations) and runs the backend.
+    volumes:
+      - what-if-uploads:/usr/src/app/uploads   # images people upload
 
   what-if-gateway:
     image: nginx:1.29.3-alpine
@@ -45,3 +48,6 @@ services:
       - ./charts/ai4work/files/what-if-gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${WHATIF_PORT}:80"
+
+volumes:
+  what-if-uploads:

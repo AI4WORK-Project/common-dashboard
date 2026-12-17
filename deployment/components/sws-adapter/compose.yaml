@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
 # Pilot-to-SWS adapter: turns a scenario's own input format into SWS API calls and back.
 services:
   sws-adapter:
