@@ -15,3 +15,8 @@ SPDX-License-Identifier = "MIT"
 path = ["periscope/**/*.json", "periscope/**/*.png", "periscope/server/go.sum"]
 SPDX-FileCopyrightText = "2026 Unparallel Innovation, Lda."
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "deployment/charts/ai4work/files/keycloak/*.json"
+SPDX-FileCopyrightText = "2026 AI4Work Project contributors"
+SPDX-License-Identifier = "MIT"

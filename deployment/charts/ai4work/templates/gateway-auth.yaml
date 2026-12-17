@@ -7,9 +7,10 @@ The gateway's sign-in service (oauth2-proxy), settings as in infra/gateway-auth.
 {{- $g := .Values.gateway }}
 {{- $a := $g.auth }}
 {{- $name := printf "%s-gateway-auth" .Release.Name }}
-{{- $public := $a.publicUrl | default (printf "%s://auth.%s" (ternary "https" "http" (and $g.ingress.enabled (not (empty $g.ingress.tlsSecret)))) $g.baseDomain) }}
+{{- $public := include "ai4work.authPublicUrl" . }}
 {{- $issuer := $a.issuerUrl | default (printf "%s/realms/ai4work" $public) }}
-{{- $back := $a.backchannelUrl | default $issuer }}
+{{- $bundled := printf "http://ai4work-keycloak.%s.svc.cluster.local:8080/realms/ai4work" .Release.Namespace }}
+{{- $back := $a.backchannelUrl | default (ternary $bundled $issuer .Values.keycloak.enabled) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

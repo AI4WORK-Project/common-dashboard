@@ -113,7 +113,7 @@ gw_env="$(dc "" config --format json 2>&1)"
 for v in $(grep -ho '\${[A-Z0-9_]*_UPSTREAM}' charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | tr -d '${}' | sort -u); do
   [[ "$gw_env" == *"\"$v\": "* ]] && ok "[gateway] $v is set" || fail "[gateway] $v is set"
 done
-[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 8 ] && ok "[gateway] 8 built-in routes" || fail "[gateway] 8 built-in routes"
+[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 9 ] && ok "[gateway] 9 built-in routes" || fail "[gateway] 9 built-in routes"
 grep -q 'proxy_read_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf 2>/dev/null && grep -q 'proxy_send_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf \
   && ok "proxy timeouts are 1200s" || fail "proxy timeouts are 1200s"
 # Gateway sign-in: off unless the deployer switches it on
@@ -144,5 +144,22 @@ assert_rendered_contains_with "gateway-auth" "AUTH_ISSUER_URL=https://sso.exampl
 n="$(dc gateway-auth config --format json 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["services"]["gateway-auth"].get("ports", [])))')"
 [ "$n" = 0 ] && ok "[gateway-auth] publishes no port" || fail "[gateway-auth] publishes no port" "ports=$n"
 assert_config_ok "sws" "AUTH_CLIENT_SECRET= AUTH_COOKIE_SECRET="
+
+# Bundled Keycloak: production mode, secrets checked at start, admin console on this machine only
+assert_services "keycloak" "gateway keycloak keycloak-db"
+assert_rendered_contains "keycloak" "keycloak: KEYCLOAK_ADMIN_PASSWORD must be set in .env"
+assert_rendered_contains "keycloak" "keycloak: AUTH_CLIENT_SECRET must be set in .env"
+assert_rendered_contains "keycloak" "keycloak-db: KEYCLOAK_DB_PASSWORD must be set in .env"
+assert_config_ok "sws" "KEYCLOAK_ADMIN_PASSWORD= KEYCLOAK_DB_PASSWORD="
+assert_rendered_contains "keycloak" '"start",'
+kc="$(dc keycloak config --format json 2>&1)"
+[[ "$kc" != *"start-dev"* ]] && ok "[keycloak] not in development mode" || fail "[keycloak] not in development mode"
+assert_rendered_contains "keycloak" '"--hostname=http://auth.localhost:8088"'
+assert_rendered_contains "keycloak" '"--hostname-admin=http://localhost:8089"'
+assert_rendered_contains "keycloak" '"target": "/opt/keycloak/data/import/realm-ai4work.json"'
+assert_rendered_contains "keycloak" '"AI4WORK_GATEWAY_REDIRECT_URI": "http://auth.localhost:8088/oauth2/callback"'
+assert_rendered_contains_with "keycloak" "BIND_ADDRESS=0.0.0.0" '"host_ip": "127.0.0.1",
+          "target": 8080,
+          "published": "8089"'
 
 finish

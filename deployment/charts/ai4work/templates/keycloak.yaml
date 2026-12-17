@@ -1,0 +1,124 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+Keycloak for gateway sign-in, settings as in infra/keycloak.yaml. The admin console is not
+routed; reach it with kubectl port-forward svc/ai4work-keycloak 8080, then /admin.
+*/ -}}
+{{- if .Values.keycloak.enabled }}
+{{- $k := .Values.keycloak }}
+{{- $public := include "ai4work.authPublicUrl" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai4work-keycloak-realm
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+data:
+  realm-ai4work.json: |-
+{{ .Files.Get "files/keycloak/realm-ai4work.json" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai4work-keycloak
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: keycloak, app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keycloak
+        {{- include "ai4work.labels" . | nindent 8 }}
+      annotations:
+        checksum/realm: {{ .Files.Get "files/keycloak/realm-ai4work.json" | sha256sum }}
+    spec:
+      containers:
+        - name: keycloak
+          image: {{ $k.image }}
+          args:
+            - start
+            - --http-enabled=true
+            - --import-realm
+            - --hostname={{ $public }}
+            - --hostname-admin=http://localhost:8080
+            - --proxy-headers=xforwarded
+          env:
+            - {name: KC_DB, value: postgres}
+            - {name: KC_DB_URL, value: "jdbc:postgresql://ai4work-keycloak-db:5432/keycloak"}
+            - {name: KC_DB_USERNAME, value: keycloak}
+            - name: KC_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Release.Name }}-secrets, key: keycloakDbPassword}}
+            - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin}
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Release.Name }}-secrets, key: keycloakAdminPassword}}
+            - name: AI4WORK_GATEWAY_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: {{ .Release.Name }}-secrets, key: authClientSecret}}
+            - {name: AI4WORK_GATEWAY_REDIRECT_URI, value: {{ printf "%s/oauth2/callback" $public | quote }}}
+            - {name: KC_HEALTH_ENABLED, value: "true"}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 9000}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: realm, mountPath: /opt/keycloak/data/import}
+      volumes:
+        - name: realm
+          configMap: {name: ai4work-keycloak-realm}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai4work-keycloak
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: keycloak, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai4work-keycloak-db
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: keycloak-db, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports:
+    - {name: postgres, port: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ai4work-keycloak-db
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  serviceName: ai4work-keycloak-db
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: keycloak-db, app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: keycloak-db, app.kubernetes.io/instance: {{ .Release.Name }}}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ $k.postgres.image }}
+          env:
+            - {name: POSTGRES_USER, value: keycloak}
+            - {name: POSTGRES_DB, value: keycloak}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Release.Name }}-secrets, key: keycloakDbPassword}}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, keycloak, -d, keycloak]}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: {{ $k.postgres.storage }}}}
+{{- end }}

@@ -24,6 +24,7 @@ services:
       LTA_ARCH_UPSTREAM: lta-arch:8001
       WHATIF_UPSTREAM: what-if-gateway:80
       RABBITMQ_MGMT_UPSTREAM: rabbitmq:15672
+      KEYCLOAK_UPSTREAM: keycloak:8080
     volumes:
       - ./charts/ai4work/files/gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./charts/ai4work/files/gateway/routes:/etc/nginx/templates/routes:ro

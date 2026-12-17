@@ -129,6 +129,13 @@ c="$(get fake-extra.localhost:$GATEWAY_PORT /upload/headers)"
 c="$(get_h fake-app.localhost /whoami "X-Forwarded-User: admin" "X-Forwarded-Email: admin@example.org" "X-Forwarded-Groups: /admins")"
 [ "$(body)" = "user=[] email=[] groups=[]" ] && ok "sign-in off: forged identity headers are removed" || fail "sign-in off: forged identity headers are removed" "$(body)"
 
+c="$(get auth.localhost /admin/)"
+[ "$c" = 404 ] && ok "Keycloak admin console is not routed" || fail "Keycloak admin console is not routed" "code=$c"
+c="$(get auth.localhost /realms/master/protocol/openid-connect/token)"
+[ "$c" = 404 ] && ok "Keycloak master realm is not routed" || fail "Keycloak master realm is not routed" "code=$c"
+c="$(get auth.localhost /realms/ai4work/account)"
+[ "$c" = 503 ] && ok "Keycloak sign-in pages are routed (not deployed here)" || fail "Keycloak sign-in pages are routed (not deployed here)" "code=$c"
+
 c="$(get sws.localhost)"
 [ "$c" = 503 ] && [[ "$(body)" == *"is not deployed or not running"* ]] \
   && ok "missing component shows the not-deployed page" || fail "missing component shows the not-deployed page" "code=$c $(body | head -c 200)"

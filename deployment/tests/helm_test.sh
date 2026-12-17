@@ -128,6 +128,24 @@ tls="$(render "${GA[@]}" --set gateway.baseDomain=example.org --set gateway.ingr
 assert_has "callback uses https behind a TLS Ingress" "$tls" 'value: "https://auth.example.org/oauth2/callback"'
 ext="$(render "${GA[@]}" --set gateway.auth.issuerUrl=https://sso.example.org/realms/site)"
 assert_has "an existing Keycloak: tokens fetched from it" "$ext" 'value: "https://sso.example.org/realms/site/protocol/openid-connect/token"'
+# Bundled Keycloak
+KC=(--set keycloak.enabled=true --set secrets.authClientSecret=c)
+assert_render_fails "Keycloak needs the admin password" "keycloak.adminPassword is required" "${KC[@]}"
+assert_render_fails "Keycloak needs the database password" "keycloak.postgres.password is required" "${KC[@]}" --set keycloak.adminPassword=a
+assert_render_fails "Keycloak needs the gateway client's secret" "secrets.authClientSecret is required" --set keycloak.enabled=true --set keycloak.adminPassword=a --set keycloak.postgres.password=d
+kc="$(render "${KC[@]}" --set keycloak.adminPassword=t-admin --set keycloak.postgres.password=t-db)"
+assert_has "Keycloak Deployment" "$kc" $'kind: Deployment\nmetadata:\n  name: ai4work-keycloak'
+assert_has "Keycloak database" "$kc" $'kind: StatefulSet\nmetadata:\n  name: ai4work-keycloak-db'
+assert_has "Keycloak in production mode" "$kc" '- start'
+[[ "$kc" != *"start-dev"* ]] && ok "Keycloak not in development mode" || fail "Keycloak not in development mode"
+assert_has "Keycloak admin password from the Secret" "$kc" $'name: KC_BOOTSTRAP_ADMIN_PASSWORD\n              valueFrom: {secretKeyRef: {name: ai4work-secrets, key: keycloakAdminPassword}}'
+assert_has "realm registers the password-change action" "$kc" '"providerId": "UPDATE_PASSWORD", "enabled": true'
+assert_has "tokens carry the gateway's audience" "$kc" '"included.client.audience": "ai4work-gateway"'
+assert_has "Keycloak's public address" "$kc" '--hostname=http://auth.localhost'
+kca="$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set gateway.auth.enabled=true --set secrets.authCookieSecret=k)"
+assert_has "sign-in service reaches the bundled Keycloak inside the cluster" "$kca" 'value: "http://ai4work-keycloak.ai4work.svc.cluster.local:8080/realms/ai4work/protocol/openid-connect/token"'
+[[ "$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set gateway.ingress.enabled=true --set gateway.baseDomain=example.org)" != *"/admin"* ]] \
+  && ok "no Ingress or route for the Keycloak admin console" || fail "no Ingress or route for the Keycloak admin console"
 off="$(render --set gateway.enabled=false)"
 [[ "$off" != *"ai4work-gateway"* ]] && ok "gateway can be turned off" || fail "gateway can be turned off"
 
