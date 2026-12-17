@@ -50,5 +50,7 @@ or [REUSE.toml](REUSE.toml), says which.
 
 ## Funding
 
+<img src="assets/eu-funded.png" alt="Funded by the European Union" width="300">
+
 This software was developed in AI4Work, a Horizon Europe project funded by the European Union
 under grant agreement No 101135990.
