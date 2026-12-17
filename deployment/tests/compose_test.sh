@@ -153,6 +153,11 @@ assert_rendered_contains "keycloak" "keycloak: KEYCLOAK_ADMIN_PASSWORD must be s
 assert_rendered_contains "keycloak" "keycloak: AUTH_CLIENT_SECRET must be set in .env"
 assert_rendered_contains "keycloak" "keycloak-db: KEYCLOAK_DB_PASSWORD must be set in .env"
 assert_config_ok "sws" "KEYCLOAK_ADMIN_PASSWORD= KEYCLOAK_DB_PASSWORD="
+# Opening only the gateway: its own listen address; component ports stay on this machine
+hosts="$(env GATEWAY_BIND_ADDRESS=0.0.0.0 bash -c "$(declare -f dc); dc sws config --format json" 2>/dev/null | python3 -c 'import json,sys; s=json.load(sys.stdin)["services"]; print(s["gateway"]["ports"][0]["host_ip"], s["sws"]["ports"][0]["host_ip"])')"
+[ "$hosts" = "0.0.0.0 127.0.0.1" ] && ok "GATEWAY_BIND_ADDRESS opens only the gateway" || fail "GATEWAY_BIND_ADDRESS opens only the gateway" "gateway, sws: $hosts"
+hosts="$(env BIND_ADDRESS=0.0.0.0 bash -c "$(declare -f dc); dc sws config --format json" 2>/dev/null | python3 -c 'import json,sys; s=json.load(sys.stdin)["services"]; print(s["gateway"]["ports"][0]["host_ip"])')"
+[ "$hosts" = "0.0.0.0" ] && ok "the gateway still follows BIND_ADDRESS" || fail "the gateway still follows BIND_ADDRESS" "$hosts"
 assert_rendered_contains "keycloak" '"start",'
 kc="$(dc keycloak config --format json 2>&1)"
 [[ "$kc" != *"start-dev"* ]] && ok "[keycloak] not in development mode" || fail "[keycloak] not in development mode"

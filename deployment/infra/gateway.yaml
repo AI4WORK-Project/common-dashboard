@@ -40,4 +40,6 @@ services:
       - ./charts/ai4work/files/gateway/30-ai4work-auth.sh:/docker-entrypoint.d/30-ai4work-auth.sh:ro
       - ./charts/ai4work/files/gateway/40-ai4work-index.sh:/docker-entrypoint.d/40-ai4work-index.sh:ro
     ports:
-      - "${BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8088}:80"
+      # GATEWAY_BIND_ADDRESS opens only the gateway (with sign-in on, the components' own ports
+      # would bypass it); by default it follows BIND_ADDRESS.
+      - "${GATEWAY_BIND_ADDRESS:-${BIND_ADDRESS:-127.0.0.1}}:${GATEWAY_PORT:-8088}:80"

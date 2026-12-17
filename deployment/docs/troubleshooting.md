@@ -92,5 +92,31 @@ network. Before you do:
   line: `docker compose logs gateway`. Fix or remove the file, then `docker compose restart gateway`.
 - **"conflicting server name" in the log**: two route files use the same address. The
   first one loaded (the built-in one) is used; give your route another prefix.
+- **The gateway stops with "GATEWAY_AUTH must be on or off"** or **"GATEWAY_PUBLIC_ROUTES:
+  no built-in route ..."**: fix that setting in `.env`. The gateway refuses to start rather
+  than leave components open by mistake.
 - **`*.localhost` addresses don't open**: some older tools don't treat `*.localhost` as
   this machine. Use a current browser, or `curl -H 'Host: sws.localhost' http://localhost:8088/`.
+
+## Gateway sign-in
+
+See [gateway-sign-in.md](gateway-sign-in.md) for the setup.
+
+- **"Sign-in is not available" page**: sign-in is on (`GATEWAY_AUTH=on`) but the sign-in
+  service isn't running. Add `gateway-auth` to `COMPOSE_PROFILES`, then check
+  `docker compose logs gateway-auth`:
+  - "missing setting: client-secret": set `AUTH_CLIENT_SECRET`;
+  - "missing setting: cookie-secret": set `AUTH_COOKIE_SECRET`;
+  - "cookie_secret must be 16, 24, or 32 bytes": `AUTH_COOKIE_SECRET` must be exactly 32
+    characters (`openssl rand -hex 16`).
+- **After signing in you land on the sign-in page again, or see "403 Forbidden" from
+  OAuth2 Proxy**: the sign-in cookie was not kept. Either you use plain `http://` with
+  `AUTH_COOKIE_SECURE=true` (set it to `false` for a plain-HTTP test), or `BASE_DOMAIN` is
+  `localhost` (use a real domain, or `127.0.0.1.nip.io` for a test).
+- **Keycloak says "Invalid parameter: redirect_uri"**: `AUTH_PUBLIC_URL` changed after
+  Keycloak's first start. Update **Valid redirect URIs** of the client `ai4work-gateway`
+  in the admin console.
+- **Keycloak says "HTTPS required"**: you opened it over plain HTTP from another network.
+  Put TLS in front of the gateway.
+- **A program gets 401 with a token**: the token has no `ai4work-gateway` audience (add
+  the Audience mapper to the program's client), or it expired (tokens last 5 minutes).

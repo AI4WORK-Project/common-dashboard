@@ -25,6 +25,8 @@ COMPOSE_PROFILES=sws-adapter,semantic-bus
 | `lta-sharp` | — | (optional) `LTA_SHARP_JAVA_MEM` |
 | `lta-arch` | — | — |
 | `what-if-tool` | `postgres`, `what-if-api`, `what-if-ui`, `what-if-gateway` | `POSTGRES_PASSWORD`, `WHATIF_JWT_SECRET`, `WHATIF_PUBLIC_URL`, `OLLAMA_URL` |
+| `gateway-auth` | — | `GATEWAY_AUTH=on`, `AUTH_CLIENT_SECRET`, `AUTH_COOKIE_SECRET`; see [gateway sign-in](gateway-sign-in.md) |
+| `keycloak` | `keycloak-db` | `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `AUTH_CLIENT_SECRET` |
 
 A secret is required only when a component that uses it is selected. If one is
 missing, that component stops at start and its log says which setting to fill in
@@ -59,6 +61,9 @@ characters like `& < > " @ :` would break the configuration.
 | `SEMBUS_ARTEFACTS_DIR` | `/artefacts` | `/artefacts` = mappings built into the bus image; `/site/artefacts` = your own from `CONFIG_DIR/semantic-bus/artefacts` |
 | `LTA_SHARP_JAVA_MEM` | `8g` | Java heap for PRISM in the LTA-SHARP planner |
 | `BASE_DOMAIN` | `localhost` | Domain of the [gateway](gateway.md)'s addresses (`sws.localhost`, ...) |
+| `GATEWAY_AUTH` | `off` | `on` asks everyone to sign in at the gateway; see [gateway-sign-in.md](gateway-sign-in.md) for it and the other `AUTH_*` and `KEYCLOAK_*` settings |
+| `GATEWAY_PUBLIC_ROUTES` | (empty) | Built-in routes that stay open when sign-in is on, e.g. `lta-arch,sws` |
+| `GATEWAY_BIND_ADDRESS` | `BIND_ADDRESS` | Address the gateway alone listens on: `0.0.0.0` opens only the gateway to your network |
 | `WHATIF_PUBLIC_URL` | `http://localhost:8090` | Address people type in their browser to open the what-if tool |
 | `OLLAMA_URL` | `http://host.docker.internal:11434` | Where your Ollama runs (the default is this machine) |
 
@@ -110,3 +115,7 @@ Change one only if the port is already used on your machine.
 | `CONTEXT_AWARENESS_TOKEN` | `context-awareness` (access token for the data source it monitors) |
 | `POSTGRES_PASSWORD` | `what-if-tool` |
 | `WHATIF_JWT_SECRET` | `what-if-tool` |
+| `AUTH_CLIENT_SECRET` | `gateway-auth` and `keycloak` ([gateway sign-in](gateway-sign-in.md)) |
+| `AUTH_COOKIE_SECRET` | `gateway-auth`; exactly 32 characters (`openssl rand -hex 16`) |
+| `KEYCLOAK_ADMIN_PASSWORD` | `keycloak` |
+| `KEYCLOAK_DB_PASSWORD` | `keycloak` |
