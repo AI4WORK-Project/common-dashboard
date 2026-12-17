@@ -52,7 +52,3 @@ or [REUSE.toml](REUSE.toml), says which.
 
 This software was developed in AI4Work, a Horizon Europe project funded by the European Union
 under grant agreement No 101135990.
-
-Funded by the European Union. Views and opinions expressed are however those of the author(s)
-only and do not necessarily reflect those of the European Union or the granting authority.
-Neither the European Union nor the granting authority can be held responsible for them.
