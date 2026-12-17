@@ -114,7 +114,14 @@ for v in $(grep -ho '\${[A-Z0-9_]*_UPSTREAM}' charts/ai4work/files/gateway/route
   [[ "$gw_env" == *"\"$v\": "* ]] && ok "[gateway] $v is set" || fail "[gateway] $v is set"
 done
 [ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 8 ] && ok "[gateway] 8 built-in routes" || fail "[gateway] 8 built-in routes"
-grep -q 'proxy_read_timeout 1200s;' charts/ai4work/files/gateway/proxy.conf 2>/dev/null && grep -q 'proxy_send_timeout 1200s;' charts/ai4work/files/gateway/proxy.conf \
+grep -q 'proxy_read_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf 2>/dev/null && grep -q 'proxy_send_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf \
   && ok "proxy timeouts are 1200s" || fail "proxy timeouts are 1200s"
+# Gateway sign-in: off unless the deployer switches it on
+assert_rendered_contains "" '"GATEWAY_AUTH": "off"'
+assert_rendered_contains "" '"GATEWAY_PUBLIC_ROUTES": ""'
+assert_rendered_contains "" '"OAUTH2_PROXY_UPSTREAM": "gateway-auth:4180"'
+assert_rendered_contains_with "" "GATEWAY_AUTH=on GATEWAY_PUBLIC_ROUTES=rabbitmq,sws" '"GATEWAY_AUTH": "on"'
+assert_rendered_contains_with "" "GATEWAY_AUTH=on GATEWAY_PUBLIC_ROUTES=rabbitmq,sws" '"GATEWAY_PUBLIC_ROUTES": "rabbitmq,sws"'
+assert_rendered_contains "" '"target": "/docker-entrypoint.d/30-ai4work-auth.sh"'
 
 finish

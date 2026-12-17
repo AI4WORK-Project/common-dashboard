@@ -9,6 +9,10 @@ services:
     restart: unless-stopped
     environment:
       BASE_DOMAIN: ${BASE_DOMAIN:-localhost}
+      # Sign-in (docs/gateway-sign-in.md): on or off; built-in routes kept open when it is on.
+      GATEWAY_AUTH: ${GATEWAY_AUTH:-off}
+      GATEWAY_PUBLIC_ROUTES: ${GATEWAY_PUBLIC_ROUTES:-}
+      OAUTH2_PROXY_UPSTREAM: ${OAUTH2_PROXY_UPSTREAM:-gateway-auth:4180}
       NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"   # routes find components through Docker's DNS
       NGINX_ENVSUBST_FILTER: ^(BASE_DOMAIN|NGINX_LOCAL_RESOLVERS|[A-Z0-9_]+_UPSTREAM)$$  # nginx's own $$vars stay
       # Where each built-in route sends its traffic (service:port inside the stack).
@@ -25,7 +29,14 @@ services:
       - ./charts/ai4work/files/gateway/routes:/etc/nginx/templates/routes:ro
       - ${CONFIG_DIR}/gateway/routes:/etc/nginx/templates/site-routes:ro   # your own routes
       - ./charts/ai4work/files/gateway/proxy.conf:/etc/nginx/ai4work/proxy.conf:ro
+      - ./charts/ai4work/files/gateway/proxy-common.conf:/etc/nginx/ai4work/proxy-common.conf:ro
+      - ./charts/ai4work/files/gateway/proxy-public.conf:/etc/nginx/ai4work/proxy-public.conf:ro
+      - ./charts/ai4work/files/gateway/auth-on.conf:/etc/nginx/ai4work/auth-on.conf:ro
+      - ./charts/ai4work/files/gateway/auth-off.conf:/etc/nginx/ai4work/auth-off.conf:ro
+      - ./charts/ai4work/files/gateway/oauth2-endpoints.conf:/etc/nginx/ai4work/oauth2-endpoints.conf:ro
       - ./charts/ai4work/files/gateway/not-deployed.html:/usr/share/nginx/ai4work/not-deployed.html:ro
+      - ./charts/ai4work/files/gateway/sign-in-unavailable.html:/usr/share/nginx/ai4work/sign-in-unavailable.html:ro
+      - ./charts/ai4work/files/gateway/30-ai4work-auth.sh:/docker-entrypoint.d/30-ai4work-auth.sh:ro
       - ./charts/ai4work/files/gateway/40-ai4work-index.sh:/docker-entrypoint.d/40-ai4work-index.sh:ro
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8088}:80"

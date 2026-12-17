@@ -121,6 +121,11 @@ gateway:
     LTA_ARCH_UPSTREAM: "{{ .Release.Name }}-lta-arch.{{ .Release.Namespace }}.svc.cluster.local:8001"
     WHATIF_UPSTREAM: "{{ .Release.Name }}-what-if-gateway.{{ .Release.Namespace }}.svc.cluster.local:80"
     RABBITMQ_MGMT_UPSTREAM: "ai4work-rabbitmq.{{ .Release.Namespace }}.svc.cluster.local:15672"   # fixed broker name
+    OAUTH2_PROXY_UPSTREAM: "{{ .Release.Name }}-gateway-auth.{{ .Release.Namespace }}.svc.cluster.local:4180"   # the sign-in service
+  # Sign-in at the gateway (docs/gateway-sign-in.md). Off by default.
+  auth:
+    enabled: false
+    publicRoutes: []   # built-in routes that stay open when sign-in is on, e.g. [lta-arch, sws]
   siteRoutesConfigMap: ""   # a ConfigMap with your own route files (docs/gateway.md)
   ingress:
     enabled: false

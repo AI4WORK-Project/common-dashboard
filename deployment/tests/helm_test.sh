@@ -101,6 +101,16 @@ assert_has "Ingress annotations can be set" "$ann" 'my-controller/limit: big'
 site="$(render --set gateway.siteRoutesConfigMap=my-routes)"
 assert_has "site routes ConfigMap used when given" "$site" "name: my-routes"
 assert_has "site routes mounted where Compose mounts them" "$site" "mountPath: /etc/nginx/templates/site-routes"
+# Gateway sign-in: off by default, the same files as Compose
+assert_has "sign-in off by default" "$gw" $'name: GATEWAY_AUTH\n              value: "off"'
+assert_has "sign-in switch script is in the ConfigMap" "$gw" "30-ai4work-auth.sh: |-"
+assert_has "sign-in files are in the ConfigMap" "$gw" "auth-on.conf: |-"
+assert_eq "both entrypoint scripts are executable" "$(grep -c 'mode: 0755' <<<"$gw")" 2
+assert_has "nginx include files mounted where Compose mounts them" "$gw" "mountPath: /etc/nginx/ai4work"
+auth="$(render --set gateway.auth.enabled=true --set 'gateway.auth.publicRoutes={rabbitmq,sws}')"
+assert_has "gateway.auth.enabled switches sign-in on" "$auth" $'name: GATEWAY_AUTH\n              value: "on"'
+assert_has "public routes passed as a list" "$auth" $'name: GATEWAY_PUBLIC_ROUTES\n              value: "rabbitmq,sws"'
+assert_has "gateway reaches the sign-in service by its full name" "$auth" 'value: "ai4work-gateway-auth.ai4work.svc.cluster.local:4180"'
 off="$(render --set gateway.enabled=false)"
 [[ "$off" != *"ai4work-gateway"* ]] && ok "gateway can be turned off" || fail "gateway can be turned off"
 
