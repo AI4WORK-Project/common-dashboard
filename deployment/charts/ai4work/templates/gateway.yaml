@@ -1,0 +1,128 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+*/ -}}
+{{- if .Values.gateway.enabled }}
+{{- $g := .Values.gateway }}
+{{- $name := printf "%s-gateway" .Release.Name }}
+{{- $routes := .Files.Glob "files/gateway/routes/*.conf.template" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+data:
+  # the same files Compose mounts (files/gateway/)
+  default.conf.template: |-
+{{ .Files.Get "files/gateway/default.conf.template" | indent 4 }}
+  proxy.conf: |-
+{{ .Files.Get "files/gateway/proxy.conf" | indent 4 }}
+  not-deployed.html: |-
+{{ .Files.Get "files/gateway/not-deployed.html" | indent 4 }}
+  40-ai4work-index.sh: |-
+{{ .Files.Get "files/gateway/40-ai4work-index.sh" | indent 4 }}
+{{- range $path, $_ := $routes }}
+  route-{{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: gateway, app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway
+        {{- include "ai4work.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ .Files.Glob "files/gateway/**" | toString | sha256sum }}
+    spec:
+      containers:
+        - name: gateway
+          image: "{{ $g.image.repository }}:{{ $g.image.tag }}"
+          ports: [{name: http, containerPort: 80}]
+          env:
+            - {name: BASE_DOMAIN, value: {{ $g.baseDomain | quote }}}
+            - {name: NGINX_ENTRYPOINT_LOCAL_RESOLVERS, value: "1"}
+            - {name: NGINX_ENVSUBST_FILTER, value: "^(BASE_DOMAIN|NGINX_LOCAL_RESOLVERS|[A-Z0-9_]+_UPSTREAM)$"}
+            {{- range $k, $v := $g.upstreams }}
+            - name: {{ $k }}
+              value: {{ tpl $v $ | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet: {path: /, port: http}
+          volumeMounts:
+            - {name: files, mountPath: /etc/nginx/templates/default.conf.template, subPath: default.conf.template}
+            - {name: routes, mountPath: /etc/nginx/templates/routes}
+            - {name: files, mountPath: /etc/nginx/ai4work/proxy.conf, subPath: proxy.conf}
+            - {name: files, mountPath: /usr/share/nginx/ai4work/not-deployed.html, subPath: not-deployed.html}
+            - {name: files, mountPath: /docker-entrypoint.d/40-ai4work-index.sh, subPath: 40-ai4work-index.sh}
+            {{- if $g.siteRoutesConfigMap }}
+            - {name: site-routes, mountPath: /etc/nginx/templates/site-routes}
+            {{- end }}
+      volumes:
+        - name: files
+          configMap:
+            name: {{ $name }}
+            items:
+              - {key: default.conf.template, path: default.conf.template}
+              - {key: proxy.conf, path: proxy.conf}
+              - {key: not-deployed.html, path: not-deployed.html}
+              - key: 40-ai4work-index.sh
+                path: 40-ai4work-index.sh
+                mode: 0755
+        - name: routes
+          configMap:
+            name: {{ $name }}
+            items:
+              {{- range $path, $_ := $routes }}
+              - {key: route-{{ base $path }}, path: {{ base $path }}}
+              {{- end }}
+        {{- with $g.siteRoutesConfigMap }}
+        - name: site-routes
+          configMap: {name: {{ . }}}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: gateway, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+{{- if $g.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  {{- with $g.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with $g.ingress.tlsSecret }}
+  tls:
+    - hosts: [{{ $g.baseDomain | quote }}, {{ printf "*.%s" $g.baseDomain | quote }}]
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    {{- range list $g.baseDomain (printf "*.%s" $g.baseDomain) }}
+    - host: {{ . | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: {{ $name }}, port: {name: http}}
+    {{- end }}
+{{- end }}
+{{- end }}
