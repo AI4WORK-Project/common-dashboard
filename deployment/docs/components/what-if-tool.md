@@ -24,19 +24,18 @@ backend and `/ollama/` your Ollama. Only the three Ollama calls the app uses
 Run Ollama yourself, on this machine (the default `OLLAMA_URL`) or elsewhere, and pull
 the models the tool uses. If Ollama is not reachable the tool works without AI features.
 
-## What the images must provide
+## How it runs
 
-These images do not exist yet. When the what-if team publishes them, they must:
-
-- UI: serve the built web app on port 80, reading `BACKEND_API_URL` and `OLLAMA_API_URL`
-  when the container starts.
-- Backend: start with `bun run start` on port `PORT` (8000) and create or update its
-  database schema on start.
-
-The what_if_tool repository today has only development images: they run the source code
-mounted from disk with live reload, the UI is a Vite development server on port 5173, and
-the backend has no `start` script. So [building from source](../building-images.md) is
-not possible for this component until production images exist.
+- **Images**: the what_if_tool repository's own UI and backend images. Build them with
+  `scripts/build-images.sh what-if-tool` (see [building-images.md](../building-images.md)).
+  For the backend, the script adds the database schema and a start step to the image.
+- **Web app**: served by its Vite server on port 5173, behind the gateway. It reads
+  `VITE_BACKEND_API_URL` (`/api`) and `VITE_OLLAMA_API_URL` (`/ollama/api`) when it starts.
+- **Backend**: on port 8000. Each start prepares the database before serving: a new
+  database gets the full schema, and the tool's migrations then bring an existing one up
+  to date. No sample data is loaded.
+- **Uploaded images**: kept in the `what-if-uploads` volume (on Kubernetes, a 1 GiB
+  volume) and served under `/uploads/`.
 
 ## Known limits
 

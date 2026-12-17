@@ -45,8 +45,12 @@ out="$(GITHUB_PACKAGES_TOKEN=secret-value GITHUB_PACKAGES_USER=someone dry conte
 has "context-awareness: token handed to Maven by name" "$out" "-e GITHUB_PACKAGES_TOKEN"
 lacks "context-awareness: token value never printed" "$out" "secret-value"
 
-out="$(dry what-if-tool)"; rc=$?
-has "what-if-tool: says why it cannot be built" "$out" "only has development images"
+out="$(WHATIF_REF=main dry what-if-tool)"
+has "what-if-tool: builds the UI from its folder" "$out" "/what_if_tool/ui"
+has "what-if-tool: adds the database setup to the backend" "$out" "--build-context ai4work="
+for img in what-if-tool-ui what-if-tool-backend; do
+  has "what-if-tool: builds $img" "$out" "image: ghcr.io/ai4work-project/$img:"
+done
 
 out="$(dry nonsense)"; rc=$?
 [ $rc -ne 0 ] && ok "unknown component is refused" || fail "unknown component is refused"

@@ -128,9 +128,16 @@ build_lta_arch() {
 }
 
 build_what_if_tool() {
-  echo "what-if-tool: its repository only has development images (they run the source mounted"
-  echo "from your disk, with live reload), so there is nothing to build that this deployment can run."
-  echo "Ask the what-if team for production images; see docs/components/what-if-tool.md."
+  local tag ui api dir; tag="$(tag_of WHATIF)"
+  ui="$REGISTRY/what-if-tool-ui:$tag"; api="$REGISTRY/what-if-tool-backend:$tag"
+  dir="$(fetch what_if_tool WHATIF "$tag")"
+  announce "$ui"
+  run docker build -t "$ui" "$dir/ui"
+  announce "$api"
+  # The backend as its repository builds it, then the database setup and start step on top.
+  run docker build -t "ai4work-build/what-if-tool-backend-base:$tag" "$dir/backend"
+  run docker build -f components/what-if-tool/backend.Dockerfile --build-context ai4work=components/what-if-tool \
+    --build-arg "BASE=ai4work-build/what-if-tool-backend-base:$tag" -t "$api" "$dir"
 }
 
 wanted="$*"

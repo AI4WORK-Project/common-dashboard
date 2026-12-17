@@ -77,13 +77,16 @@ ltaArch:
 whatIfUi:
   enabled: false
   image: {repository: ghcr.io/ai4work-project/what-if-tool-ui, tag: PENDING}
-  port: 80
-  env: {BACKEND_API_URL: /api, OLLAMA_API_URL: /ollama/api}
+  port: 5173
+  command: ["bun", "run", "dev", "--host", "0.0.0.0", "--port", "5173"]
+  env: {VITE_BACKEND_API_URL: /api, VITE_OLLAMA_API_URL: /ollama/api}
 
 whatIfApi:
   enabled: false
   image: {repository: ghcr.io/ai4work-project/what-if-tool-backend, tag: PENDING}
   port: 8000
+  command: ["bun", "/usr/src/ai4work/start.ts"]   # prepares the database, then runs the backend
+  persistence: {enabled: true, size: 1Gi, mountPath: /usr/src/app/uploads}
   publicUrl: ""   # the address people type in their browser, e.g. https://whatif.example.org
   env:
     PORT: "8000"
@@ -99,6 +102,6 @@ whatIfGateway:
   env:
     OLLAMA_URL: ""   # where your Ollama runs, e.g. http://ollama.ai-tools:11434
     WHATIF_API_UPSTREAM: "{{ .Release.Name }}-what-if-api:8000"
-    WHATIF_UI_UPSTREAM: "{{ .Release.Name }}-what-if-ui:80"
+    WHATIF_UI_UPSTREAM: "{{ .Release.Name }}-what-if-ui:5173"
     NGINX_ENVSUBST_FILTER: ^(OLLAMA_URL|WHATIF_API_UPSTREAM|WHATIF_UI_UPSTREAM)$
   configFrom: {configMap: "{{ .Release.Name }}-what-if-gateway", mountPath: /etc/nginx/templates}

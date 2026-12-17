@@ -50,8 +50,8 @@ Then start the stack as usual: `docker compose up -d`.
 | `BUILD_DIR` | Optional. Where sources are downloaded (default `.build-src`, ignored by git) |
 | `GITHUB_PACKAGES_USER`, `GITHUB_PACKAGES_TOKEN` | context-awareness only. Your GitHub user name and a token with only the `read:packages` permission: its libraries come from GitHub Packages, which asks for a login even for public packages. Set them in your shell rather than in `.env` |
 
-The prefixes are `SWS`, `SWS_ADAPTER`, `SEMBUS`, `CONTEXT_AWARENESS`, `LTA_SHARP` and
-`LTA_ARCH`. For components whose repository has no release tags yet (context-awareness,
+The prefixes are `SWS`, `SWS_ADAPTER`, `SEMBUS`, `CONTEXT_AWARENESS`, `LTA_SHARP`,
+`LTA_ARCH` and `WHATIF`. For components whose repository has no release tags yet (context-awareness,
 LTA-SHARP, LTA-ARCH), set `<X>_TAG=local` and `<X>_REF=main`, or the commit you want.
 
 ## Per component
@@ -64,7 +64,7 @@ LTA-SHARP, LTA-ARCH), set `<X>_TAG=local` and `<X>_REF=main`, or the commit you 
 | `context-awareness` | context-awareness | Maven with Jib, which writes the image as a file that is then loaded into Docker. Needs the GitHub Packages login above |
 | `lta-sharp` | lta-sharp | Compiles the PRISM model checker: the longest build. **Build it on an amd64 (x86-64) machine**: its Dockerfile only supports amd64, and under emulation on Apple Silicon its compile step fails |
 | `lta-arch` | lta-arch | Its Dockerfile. Built for amd64: its planner dependency has no Linux ARM version. Slow on Apple Silicon (emulation) |
-| `what-if-tool` | not possible yet | Its repository only has development images, which run the source from your disk with live reload. See [components/what-if-tool.md](components/what-if-tool.md) |
+| `what-if-tool` | what_if_tool | Two images: the UI and the backend, each from its folder's Dockerfile. The backend image also gets the database schema and the start step from `components/what-if-tool/`. Prefix `WHATIF`; the repository's git tags are `1.0`, `1.1`, … |
 
 ## Building on one machine, running on another
 
