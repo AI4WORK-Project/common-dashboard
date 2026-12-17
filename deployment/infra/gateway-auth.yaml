@@ -29,6 +29,10 @@ services:
       OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
       OAUTH2_PROXY_EMAIL_DOMAINS: "*"
       OAUTH2_PROXY_SKIP_JWT_BEARER_TOKENS: "true"   # programs send a Keycloak access token
+      # Programs' tokens carry no email, and nothing here grants access by email.
+      OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL: "true"
+      # Keep Keycloak's tokens out of the cookie: it stays small for every component.
+      OAUTH2_PROXY_SESSION_COOKIE_MINIMAL: "true"
       OAUTH2_PROXY_SET_XAUTHREQUEST: "true"         # the user's name, email and groups for the gateway
       OAUTH2_PROXY_REVERSE_PROXY: "true"            # behind the gateway
       OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180

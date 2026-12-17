@@ -139,6 +139,8 @@ assert_rendered_contains "gateway-auth" '"OAUTH2_PROXY_COOKIE_DOMAINS": ".localh
 assert_rendered_contains "gateway-auth" '"OAUTH2_PROXY_WHITELIST_DOMAINS": ".localhost:*"'
 assert_rendered_contains "gateway-auth" '"OAUTH2_PROXY_COOKIE_SECURE": "true"'
 assert_rendered_contains "gateway-auth" '"OAUTH2_PROXY_SKIP_JWT_BEARER_TOKENS": "true"'
+assert_rendered_contains "gateway-auth" '"OAUTH2_PROXY_SESSION_COOKIE_MINIMAL": "true"'
+assert_rendered_contains "gateway-auth" '"OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL": "true"'
 assert_rendered_contains_with "gateway-auth" "BASE_DOMAIN=example.org GATEWAY_PORT=443 AUTH_PUBLIC_URL=https://auth.example.org" '"OAUTH2_PROXY_REDIRECT_URL": "https://auth.example.org/oauth2/callback"'
 assert_rendered_contains_with "gateway-auth" "AUTH_ISSUER_URL=https://sso.example.org/realms/site AUTH_BACKCHANNEL_URL=https://sso.example.org/realms/site" '"OAUTH2_PROXY_REDEEM_URL": "https://sso.example.org/realms/site/protocol/openid-connect/token"'
 n="$(dc gateway-auth config --format json 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["services"]["gateway-auth"].get("ports", [])))')"

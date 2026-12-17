@@ -33,6 +33,7 @@ keycloak:
   enabled: false
   image: quay.io/keycloak/keycloak:26.3
   adminPassword: ""   # required; the admin user is "admin"
+  adminUrl: http://localhost:8080   # where you open the admin console through kubectl port-forward
   postgres:
     image: postgres:18.1
     password: ""      # required

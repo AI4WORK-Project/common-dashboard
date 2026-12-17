@@ -41,7 +41,7 @@ spec:
             - --http-enabled=true
             - --import-realm
             - --hostname={{ $public }}
-            - --hostname-admin=http://localhost:8080
+            - --hostname-admin={{ $k.adminUrl }}
             - --proxy-headers=xforwarded
           env:
             - {name: KC_DB, value: postgres}

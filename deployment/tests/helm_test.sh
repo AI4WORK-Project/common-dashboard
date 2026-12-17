@@ -124,6 +124,8 @@ assert_has "client secret read from the Secret" "$ga" $'name: OAUTH2_PROXY_CLIEN
 assert_has "cookie secret read from the Secret" "$ga" $'name: OAUTH2_PROXY_COOKIE_SECRET\n              valueFrom: {secretKeyRef: {name: ai4work-secrets, key: authCookieSecret}}'
 assert_has "callback on the sign-in address" "$ga" 'value: "http://auth.localhost/oauth2/callback"'
 assert_has "cookie for every component address" "$ga" 'value: ".localhost"'
+assert_has "session cookie holds no tokens" "$ga" $'name: OAUTH2_PROXY_SESSION_COOKIE_MINIMAL, value: "true"'
+assert_has "programs' tokens need no verified email" "$ga" $'name: OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL, value: "true"'
 tls="$(render "${GA[@]}" --set gateway.baseDomain=example.org --set gateway.ingress.enabled=true --set gateway.ingress.tlsSecret=t)"
 assert_has "callback uses https behind a TLS Ingress" "$tls" 'value: "https://auth.example.org/oauth2/callback"'
 ext="$(render "${GA[@]}" --set gateway.auth.issuerUrl=https://sso.example.org/realms/site)"
@@ -142,6 +144,8 @@ assert_has "Keycloak admin password from the Secret" "$kc" $'name: KC_BOOTSTRAP_
 assert_has "realm registers the password-change action" "$kc" '"providerId": "UPDATE_PASSWORD", "enabled": true'
 assert_has "tokens carry the gateway's audience" "$kc" '"included.client.audience": "ai4work-gateway"'
 assert_has "Keycloak's public address" "$kc" '--hostname=http://auth.localhost'
+assert_has "admin console at the port-forward address" "$kc" '--hostname-admin=http://localhost:8080'
+assert_has "admin console address can be changed" "$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set keycloak.adminUrl=http://localhost:18189)" '--hostname-admin=http://localhost:18189'
 kca="$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set gateway.auth.enabled=true --set secrets.authCookieSecret=k)"
 assert_has "sign-in service reaches the bundled Keycloak inside the cluster" "$kca" 'value: "http://ai4work-keycloak.ai4work.svc.cluster.local:8080/realms/ai4work/protocol/openid-connect/token"'
 [[ "$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set gateway.ingress.enabled=true --set gateway.baseDomain=example.org)" != *"/admin"* ]] \
