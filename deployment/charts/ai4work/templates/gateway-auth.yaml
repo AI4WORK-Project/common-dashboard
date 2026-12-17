@@ -1,0 +1,67 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+SPDX-License-Identifier: MIT
+The gateway's sign-in service (oauth2-proxy), settings as in infra/gateway-auth.yaml.
+*/ -}}
+{{- if and .Values.gateway.enabled .Values.gateway.auth.enabled }}
+{{- $g := .Values.gateway }}
+{{- $a := $g.auth }}
+{{- $name := printf "%s-gateway-auth" .Release.Name }}
+{{- $public := $a.publicUrl | default (printf "%s://auth.%s" (ternary "https" "http" (and $g.ingress.enabled (not (empty $g.ingress.tlsSecret)))) $g.baseDomain) }}
+{{- $issuer := $a.issuerUrl | default (printf "%s/realms/ai4work" $public) }}
+{{- $back := $a.backchannelUrl | default $issuer }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: gateway-auth, app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway-auth
+        {{- include "ai4work.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: oauth2-proxy
+          image: "{{ $a.image.repository }}:{{ $a.image.tag }}"
+          ports: [{name: http, containerPort: 4180}]
+          env:
+            - {name: OAUTH2_PROXY_PROVIDER, value: keycloak-oidc}
+            - {name: OAUTH2_PROXY_CLIENT_ID, value: {{ $a.clientId | quote }}}
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: {{ .Release.Name }}-secrets, key: authClientSecret}}
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom: {secretKeyRef: {name: {{ .Release.Name }}-secrets, key: authCookieSecret}}
+            - {name: OAUTH2_PROXY_COOKIE_SECURE, value: {{ $a.cookieSecure | quote }}}
+            - {name: OAUTH2_PROXY_REDIRECT_URL, value: {{ printf "%s/oauth2/callback" $public | quote }}}
+            - {name: OAUTH2_PROXY_COOKIE_DOMAINS, value: {{ printf ".%s" $g.baseDomain | quote }}}
+            - {name: OAUTH2_PROXY_WHITELIST_DOMAINS, value: {{ printf ".%s:*" $g.baseDomain | quote }}}
+            - {name: OAUTH2_PROXY_OIDC_ISSUER_URL, value: {{ $issuer | quote }}}
+            - {name: OAUTH2_PROXY_SKIP_OIDC_DISCOVERY, value: "true"}
+            - {name: OAUTH2_PROXY_LOGIN_URL, value: {{ printf "%s/protocol/openid-connect/auth" $issuer | quote }}}
+            - {name: OAUTH2_PROXY_REDEEM_URL, value: {{ printf "%s/protocol/openid-connect/token" $back | quote }}}
+            - {name: OAUTH2_PROXY_OIDC_JWKS_URL, value: {{ printf "%s/protocol/openid-connect/certs" $back | quote }}}
+            - {name: OAUTH2_PROXY_CODE_CHALLENGE_METHOD, value: S256}
+            - {name: OAUTH2_PROXY_SKIP_PROVIDER_BUTTON, value: "true"}
+            - {name: OAUTH2_PROXY_EMAIL_DOMAINS, value: "*"}
+            - {name: OAUTH2_PROXY_SKIP_JWT_BEARER_TOKENS, value: "true"}
+            - {name: OAUTH2_PROXY_SET_XAUTHREQUEST, value: "true"}
+            - {name: OAUTH2_PROXY_REVERSE_PROXY, value: "true"}
+            - {name: OAUTH2_PROXY_HTTP_ADDRESS, value: "0.0.0.0:4180"}
+          readinessProbe:
+            httpGet: {path: /ping, port: http}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "ai4work.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/name: gateway-auth, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports:
+    - {name: http, port: 4180, targetPort: http}
+{{- end }}

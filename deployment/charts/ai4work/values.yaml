@@ -8,6 +8,8 @@
 # Each one is required only when a component that uses it is enabled.
 secrets:
   rabbitmqPassword: ""     # contextAwareness
+  authClientSecret: ""     # gateway.auth: the Keycloak client's secret
+  authCookieSecret: ""     # gateway.auth: 32 characters, e.g. openssl rand -hex 16
   postgresPassword: ""     # whatIfApi
   whatIfJwtSecret: ""      # whatIfApi
 
@@ -124,8 +126,14 @@ gateway:
     OAUTH2_PROXY_UPSTREAM: "{{ .Release.Name }}-gateway-auth.{{ .Release.Namespace }}.svc.cluster.local:4180"   # the sign-in service
   # Sign-in at the gateway (docs/gateway-sign-in.md). Off by default.
   auth:
-    enabled: false
+    enabled: false     # also needs secrets.authClientSecret and secrets.authCookieSecret
     publicRoutes: []   # built-in routes that stay open when sign-in is on, e.g. [lta-arch, sws]
+    image: {repository: quay.io/oauth2-proxy/oauth2-proxy, tag: v7.15.1}
+    clientId: ai4work-gateway
+    publicUrl: ""      # default: http(s)://auth.<baseDomain> (https with ingress.tlsSecret)
+    issuerUrl: ""      # default: <publicUrl>/realms/ai4work; set it for an existing Keycloak
+    backchannelUrl: "" # default: the issuer; how the sign-in service reaches Keycloak inside the cluster
+    cookieSecure: true
   siteRoutesConfigMap: ""   # a ConfigMap with your own route files (docs/gateway.md)
   ingress:
     enabled: false
