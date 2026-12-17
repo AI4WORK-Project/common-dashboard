@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Declarative tool manifest (spec §6.2) — add a file, restart the platform.
+# Schema: server/internal/providers/manifests/manifest.go (ToolManifest).
+id: redis
+name: Redis
+description: In-memory data store (v2)
+match:
+  labels: {app: redis}
+  image: ["redis"]
+  ports: [6379]
+companions:
+  - id: admin-ui
+    name: Redis Commander
+    description: Administration UI for Redis
+    kind: admin-ui
+    image: rediscommander/redis-commander:latest   # pin for production
+    port: 8081
+    pathMode: strip
+    targetHostEnv: REDIS_HOSTS
+    probePath: /

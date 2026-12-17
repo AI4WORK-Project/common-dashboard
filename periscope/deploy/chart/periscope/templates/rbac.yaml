@@ -1,0 +1,61 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/ -}}
+{{- if not .Values.serviceAccount.name }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "periscope.fullname" . }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+rules:
+  # Namespaces - required for discovery and namespace listing
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  # Pods - required for pod health discovery
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  # Services - required for service discovery
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch"]
+  # Deployments - required for workload detection
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  # StatefulSets - required for workload detection
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "list", "watch"]
+  # ConfigMaps/Secrets - required for credential discovery
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list", "watch"]
+  # NetworkPolicies - optional, for tool connectivity checks
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch"]
+  # Events - for debugging
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "periscope.fullname" . }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "periscope.fullname" . }}
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: ClusterRole
+  name: {{ include "periscope.fullname" . }}
+  apiGroup: rbac.authorization.k8s.io
+{{- end }}

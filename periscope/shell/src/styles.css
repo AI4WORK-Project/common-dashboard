@@ -1,0 +1,317 @@
+/*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/
+:root {
+  --ink: #10151b;
+  --panel: #171e26;
+  --panel2: #1c2530;
+  --line: #26303b;
+  --text: #e6ecf1;
+  --muted: #8b99a6;
+  --signal: #e8a33d;
+  --ok: #46b282;
+  --err: #d95c4a;
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+.muted { color: var(--muted); }
+.error { color: var(--err); }
+.note { color: var(--muted); font-size: 0.85rem; margin-left: 8px; }
+.status { padding: 2rem; }
+
+.login {
+  max-width: 320px;
+  margin: 15vh auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.login h1 { letter-spacing: 0.05em; }
+.login input, .login button, .topbar button {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+}
+.login button:hover, .topbar button:hover { border-color: var(--signal); }
+
+/* The app shell (topbar included) is always full-bleed; the Tools page
+ * constrains its own content column so text keeps a readable measure. */
+.app { max-width: none; padding: 0; }
+
+.topbar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+}
+.brand { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+}
+.panel ul { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.panel li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.panel li button {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.8rem;
+}
+/* Action buttons align to the right edge of the row: the FIRST button in
+ * a row carries the auto margin that pushes the group right; subsequent
+ * buttons follow it without extra space (margin-left:auto on every button
+ * distributed the gap BETWEEN Open/Undeploy instead — misaligned). */
+.panel li button:first-of-type { margin-left: auto; }
+.panel li button:hover:not(:disabled) { border-color: var(--signal); }
+.panel li button:disabled { opacity: 0.4; }
+
+.badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.badge.env-production { color: var(--signal); border-color: var(--signal); }
+.badge.env-gated { color: var(--err); border-color: var(--err); }
+.badge.src-config { color: var(--ok); }
+.badge.src-label { color: var(--ok); }
+.badge.src-image-port { color: var(--muted); }
+
+.companion { display: flex; flex-direction: column; height: 100vh; }
+.companion iframe { flex: 1; border: 0; background: #fff; }
+.crumbs { flex: 1; }
+
+.cluster-chip {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cluster-chip .upload input { display: none; }
+.cluster-chip .upload {
+  color: var(--signal);
+  cursor: pointer;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 0.2rem 0.6rem;
+}
+.cluster-chip .upload:hover { border-color: var(--signal); }
+.cluster-chip button {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--err);
+  border-radius: var(--radius);
+  padding: 0.15rem 0.5rem;
+  margin-left: 0.4rem;
+}
+
+.connect-prompt { border-style: dashed; border-color: var(--signal); }
+
+/* Tool card: a clear header per detected tool, companions listed below. */
+.tool-card { display: block !important; border-top: none !important; padding: 0.9rem 0 0.4rem !important; }
+.tool-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line);
+}
+.tool-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  text-transform: capitalize;
+  letter-spacing: 0.02em;
+}
+.tool-target { font-size: 0.82rem; }
+.tool-head .badge { margin-left: auto; }
+.tool-companions { padding: 0.15rem 0 0 0.4rem; }
+.companion-empty { padding: 0.3rem 0; margin: 0; }
+.companions { list-style: none; padding: 0.25rem 0 0 1.5rem; margin: 0; }
+.companion-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px dashed var(--line) !important;
+  padding: 0.4rem 0;
+}
+.comp-name { font-weight: 600; }
+.comp-desc { margin-right: 0; }
+.badge.kind-admin-ui { color: var(--signal); border-color: var(--signal); }
+.badge.kind-metrics { color: #5c9be8; border-color: #5c9be8; }
+.companion-row select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.3rem; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Cluster map panel: the landing-page overview (Headlamp map view,
+ * embedded via the session-gated proxy). Fixed height keeps the landing
+ * page scrollable while the map gets enough room to breathe. */
+.map-panel .map-frame {
+  width: 100%;
+  height: 560px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+}
+
+/* --- Two-page layout (Overview / Tools) ---------------------------------- */
+
+.pagetabs { display: flex; gap: 0.25rem; }
+.pagetabs button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 0.25rem 0.9rem;
+}
+.pagetabs button.active {
+  background: var(--panel2);
+  color: var(--fg);
+  border-color: var(--signal);
+}
+
+/* Overview page: the map IS the page (full height below the topbar). */
+.pagebody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.overview {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.overview .map-frame {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+}
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Keep-alive tab model: both pages stay mounted; the inactive one is only
+ * display:none. pageholder is the flex column that lets the overview map
+ * fill the height while hidden pages cost nothing. */
+.pageholder { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* Tools page: center a readable content column below the full-width bar
+ * (matches the overview page's full-bleed chrome). */
+.pageholder > .panel, .pageholder > section { margin-left: auto; margin-right: auto; max-width: 1200px; width: calc(100% - 2rem); }
+
+/* My namespaces panel (manual declaration for restricted identities). */
+.myns-list { list-style: none; padding: 0; margin: 0.5rem 0; }
+.myns-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; border-top: 1px solid var(--line); }
+.myns-row button { margin-left: auto; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.25rem 0.6rem; }
+.myns-row button:hover { border-color: var(--err); }
+.badge.ns-ok { color: var(--ok); border-color: var(--ok); }
+.myns-add { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.myns-add input {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 0.4rem 0.6rem; min-width: 16rem;
+}
+.myns-add button { margin-left: 0 !important; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.35rem 0.8rem; }
+.myns-add button:hover:not(:disabled) { border-color: var(--signal); }
+
+/* Big upload button in the Overview connect prompt. */
+.upload-big {
+  display: inline-block;
+  color: var(--signal);
+  cursor: pointer;
+  border: 1px dashed var(--signal);
+  border-radius: var(--radius);
+  padding: 0.6rem 1.2rem;
+  font-weight: 600;
+}
+.upload-big:hover { border-color: var(--fg); }
+.upload-big input { display: none; }
+
+/* Apps page: application/workload overview */
+/* Apps page: same centered readable column as the Tools page — the page
+ * root (.apps) is the pageholder child that gets constrained. */
+.apps { padding: 1rem 0; }
+.pageholder > .apps { margin: 0 auto; max-width: 1200px; width: calc(100% - 2rem); }
+.namespace-section { margin-bottom: 1.5rem; }
+.namespace-section h3 { margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+.tool-list { list-style: none; padding: 0; margin: 0; }
+.tool-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 0.5rem;
+}
+.tool-type { font-weight: 600; text-transform: capitalize; }
+.tool-target { color: var(--muted); font-family: monospace; font-size: 0.85rem; }
+
+/* --- Diagnostics tab: namespace-metrics block (coexists with Grafana) ----- */
+.diag-metrics { padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
+.diag-metrics-head { display: flex; align-items: center; gap: 0.5rem; }
+.diag-metrics-head h2 { margin: 0; }
+.metric-toggles { display: flex; gap: 0.4rem; margin: 0.75rem 0; }
+.metric-toggles button {
+  background: var(--panel2); color: var(--muted); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 0.25rem 0.7rem; cursor: pointer;
+  text-transform: capitalize; font-size: 0.8rem;
+}
+.metric-toggles button.active { color: var(--text); border-color: var(--signal); font-weight: 600; }
+.metric-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 0.5rem; }
+.metric-card {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+.metric-card:hover { border-color: var(--signal); }
+.ns-card { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; flex-wrap: wrap; padding-left: 0.75rem; }
+.ns-card strong { min-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
+.sparkline { margin-top: 0.4rem; display: flex; align-items: stretch; gap: 0.5rem; }
+.sparkline svg { background: var(--panel); border-radius: var(--radius); border: 1px solid var(--line); }
+.sparkline .muted { font-size: 0.75rem; }
+/* y-axis column: max / mid / 0 labels, spaced to sit beside the svg's
+   top, middle and bottom — the chart can now be read against an absolute
+   scale instead of a shapeless min-fitted line */
+.sparkline-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 0.7rem; color: var(--muted); min-width: 4rem; text-align: right; padding: 0 0.1rem; }
+.sparkline-grid { stroke: var(--line); stroke-width: 0.5; stroke-dasharray: 2 2; }
+.sparkline-now { align-self: center; font-size: 0.75rem; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.15rem 0.4rem; white-space: nowrap; }

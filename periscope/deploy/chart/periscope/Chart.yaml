@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+apiVersion: v2
+name: periscope
+description: Periscope — one place to look inside running applications
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

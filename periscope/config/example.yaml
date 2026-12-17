@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Periscope discovery configuration.
+# The server is credential-less: every user uploads their own kubeconfig
+# after login (bring-your-own-access). Cluster RBAC of that kubeconfig is
+# the visibility gate — there is NO default cluster.
+#
+# This file now only carries platform configuration:
+#   - auth: Keycloak (IdP only, D18/D29)
+#   - namespaces: environment-classification OVERRIDES (production gating);
+#     namespaces not listed default to development. Namespace labels
+#     (periscope.example.com/environment) win over this list.
+
+auth:
+  enabled: true
+  issuer: http://localhost:18081/realms/periscope
+  clientID: shell
+  clientSecret: periscope-shell-dev-secret
+  adminGroup: role:admin        # D36: bootstrap admins; logins audited
+
+namespaces:
+  - name: orders-prod
+    environment: production     # admin-UI spawning refused here
+    # allowAdminUi: true        # explicit opt-in override — do not set casually  # Candidate namespaces for RBAC-restricted identities: cluster-scope
+  # enumeration is forbidden for most kubeconfigs, so these are probed
+  # as the user; those their RBAC forbids are simply invisible.
+  - name: rbac-test
+    environment: development
+  # A namespace your cluster admin granted to the users' identities, with a
+  # hint pinning a MongoDB whose names the heuristics would guess wrong.
+  - name: demo-data
+    environment: development
+    hints:
+      - type: mongodb
+        service: mongodb-svc
+        port: 27017
+        credentialsSecret: mongo-admin-secret   # keys: username/password

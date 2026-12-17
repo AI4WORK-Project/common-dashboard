@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Elasticsearch — Kibana companion (replaces the native provider).
+id: elasticsearch
+name: Elasticsearch
+description: Search and analytics engine
+match:
+  image: ["elasticsearch"]
+  ports: [9200]
+companions:
+  - id: kibana
+    name: Kibana
+    description: Inspection UI for Elasticsearch
+    kind: admin-ui
+    image: docker.elastic.co/kibana/kibana:8.6.0
+    port: 5601
+    pathMode: base-url
+    resourceProfile: medium
+    targetHostEnv: ELASTICSEARCH_HOSTS
+    env:
+      # structured value via template (Kibana wants a JSON array)
+      - {name: ELASTICSEARCH_HOSTS, value: '[{"protocol":"http","host":"{{.Host}}","port":{{.Port}}}]'}
+      - {name: SERVER_BASEPATH, value: "{{.BasePath}}"}
+      - {name: SERVER_REWRITEBASEPATH, value: "true"}
+      - {name: TELEMETRY_OPTIN, value: "false"}
+      - {name: TELEMETRY_ALLOWED, value: "false"}
+    probePath: /api/status
+    probePathMode: base

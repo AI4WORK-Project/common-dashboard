@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+id: mariadb
+name: MariaDB
+description: MySQL-compatible database
+match:
+  image: ["mariadb", "mysql"]
+  ports: [3306]
+companions:
+  - id: admin-ui
+    name: Adminer
+    description: Administration UI for SQL databases
+    kind: admin-ui
+    image: adminer:4.8.1
+    port: 8080
+    pathMode: strip
+    targetHostEnv: ADMINER_DEFAULT_SERVER
+    probePath: /

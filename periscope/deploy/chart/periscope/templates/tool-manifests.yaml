@@ -1,0 +1,17 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/ -}}
+{{- if .Values.toolManifests }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "periscope.fullname" . }}-tool-manifests
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+data:
+{{- range $name, $content := .Values.toolManifests }}
+  {{ $name }}{{ if not (contains "." $name) }}.yaml{{ end }}: |
+{{ $content | indent 4 }}
+{{- end }}
+{{- end }}

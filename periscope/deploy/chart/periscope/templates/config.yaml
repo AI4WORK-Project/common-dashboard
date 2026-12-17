@@ -1,0 +1,47 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/ -}}
+# The whole server config rides in ONE Secret (it contains the OIDC
+# client credential anyway) and mounts as /etc/periscope/config.yaml.
+# (Shortcut ledger: production moves this to External Secrets / Sealed
+# Secrets per spec §16 — never commit rendered values.)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "periscope.fullname" . }}-config
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+type: Opaque
+stringData:
+  config.yaml: |
+    auth:
+      enabled: true
+      {{- if .Values.auth.issuer }}
+      issuer: {{ .Values.auth.issuer | quote }}
+      {{- else }}
+      issuer: {{ (printf "%s://%s/realms/periscope" (.Values.keycloak.scheme | default "http") .Values.keycloak.host) | quote }}
+      {{- end }}
+      issuerInternal: {{ (printf "http://%s-keycloak.%s.svc:80/realms/periscope" (include "periscope.fullname" .) .Release.Namespace) | quote }}
+      clientID: {{ .Values.auth.clientID | quote }}
+      clientSecret: {{ .Values.auth.clientSecret | quote }}
+      adminGroup: {{ .Values.auth.adminGroup | quote }}
+    namespaces:
+{{- range .Values.namespaces }}
+      - name: {{ .name | quote }}
+        environment: {{ (.environment | default "development") | quote }}
+{{- if .allowAdminUI }}
+        allowAdminUI: true
+{{- end }}
+{{- if .hints }}
+        hints:
+{{- range .hints }}
+          - type: {{ .type | quote }}
+            service: {{ .service | quote }}
+            port: {{ .port }}
+            {{- if .credentialsSecret }}
+            credentialsSecret: {{ .credentialsSecret | quote }}
+            {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

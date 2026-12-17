@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# PostgreSQL — Adminer companion (replaces the native provider).
+id: postgres
+name: PostgreSQL
+description: SQL database
+match:
+  labels: {companions.example.com/type: postgres}
+  image: ["postgres", "timescaledb", "pgvector"]
+  ports: [5432]
+companions:
+  - id: admin-ui
+    name: Adminer
+    description: Administration UI for SQL databases
+    kind: admin-ui
+    image: adminer:4.8.1
+    port: 8080
+    pathMode: strip
+    targetHostEnv: ADMINER_DEFAULT_SERVER
+    env:
+      - {name: ADMINER_DEFAULT_DRIVER, value: pgsql}
+      - {name: ADMINER_DESIGN, value: dracula}
+    probePath: /

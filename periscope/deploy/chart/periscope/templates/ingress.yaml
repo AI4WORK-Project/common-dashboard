@@ -1,0 +1,60 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/ -}}
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "periscope.fullname" . }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 5m
+    {{- if .Values.ingress.traefikEntrypoint }}
+    traefik.ingress.kubernetes.io/router.entrypoints: {{ .Values.ingress.traefikEntrypoint }}
+    {{- else }}
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    {{- end }}
+    {{- if .Values.ingress.traefikMiddleware }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Values.ingress.traefikMiddleware }}
+    {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts: [{{ .Values.ingress.host | quote }}]
+      secretName: {{ include "periscope.fullname" . }}-tls
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "periscope.fullname" . }}
+                port: { number: 80 }
+---
+{{- if .Values.keycloak.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "periscope.fullname" . }}-keycloak
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ (.Values.keycloak.ingressHost | default .Values.keycloak.host) | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "periscope.fullname" . }}-keycloak
+                port: { number: 80 }
+{{- end }}
+{{- end }}

@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Default values for the Periscope chart.
+
+image:
+  repository: periscope
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+# Demo deployments: use the pod's own ServiceAccount as the default
+# identity for users without an uploaded kubeconfig (BYO kubeconfig still
+# overrides per user). Requires in-cluster mode + SA RBAC.
+defaultInClusterIdentity: false
+
+# Use a PRE-EXISTING ServiceAccount for the server pod (created by the
+# cluster admin, e.g. bound to work in the target namespaces). When name
+# is set, the chart does NOT create its own ServiceAccount and the server
+# pod runs with serviceAccountName: <name>; the RBAC binding is then the
+# admin's responsibility (see the deployment checklist).
+serviceAccount:
+  name: ""  # "" → the chart creates its own ServiceAccount
+
+# Declarative tool manifests (spec §6.2): a map of filename -> manifest
+# content. Every entry materializes a full tool provider at startup —
+# adding a tool type is adding an entry + restart, no recompile.
+# Example:
+# toolManifests:
+#   redis.yaml: |
+#     id: redis
+#     ...
+toolManifests: {}
+
+# Name of an existing docker-registry secret for pulling the server image
+# (private registries; e.g. a read_registry deploy token). "" = none.
+imagePullSecret: ""
+
+# Auth (Keycloak as IdP only — D18/D29).
+auth:
+  issuer: http://keycloak.127.0.0.1.nip.io/realms/periscope
+  clientID: shell
+  clientSecret: change-me-in-production
+  adminGroup: role:admin
+  # Existing Keycloak? set enabled: false and point issuer at it.
+  # (Note: the realm below is imported on first install only.)
+
+# Namespace candidates + environment overrides (see server config docs).
+# Namespaces marked production refuse admin-UI companion spawns.
+namespaces: []
+  # - name: my-app-dev
+  #   environment: development
+  # - name: my-app-prod
+  #   environment: production
+
+headlampNamespace: ""   # set only if you pre-deploy headlamp yourself
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+
+ingress:
+  enabled: true
+  # scheme of the externally-visible URLs (redirect URIs, web origins).
+  # Set https when a TLS-terminating edge fronts the cluster (TLS is
+  # terminated outside, so ingress.tls stays off in-cluster).
+  # Traefik middleware (namespace-scoped ref: "ns-name@kubernetescrd") —
+  # e.g. an ipAllowList middleware for local-network-only exposure.
+  traefikMiddleware: ""
+  # Traefik entrypoint override (edge proxy routes via 'websecure' — the
+  # TLS-terminating edge forwards to this entrypoint, not 'web').
+  traefikEntrypoint: ""
+  externalScheme: 
+  className: traefik    # k3d ships traefik; use nginx elsewhere
+  host: periscope.127.0.0.1.nip.io
+  tls:
+    enabled: false      # enable with cert-manager + a real domain in prod
+
+# Keycloak (+ its Postgres) deployed by this chart. The realm is imported
+# on FIRST install only (Keycloak import is ignore-existing) — changing
+# redirect URIs later requires realm surgery via the Keycloak console.
+keycloak:
+  enabled: true
+  host: keycloak.127.0.0.1.nip.io
+  # Ingress host for the bundled Keycloak, when it differs from `host`
+  # (host is what Keycloak itself advertises via --hostname and what the
+  # OIDC issuer URL uses; ingressHost is only the router rule). "" = host.
+  # scheme of the EXTERNAL Keycloak URL (what browsers/discovery use);
+  # set https when behind a TLS-terminating edge (needs xforwarded headers)
+  scheme: http
+  ingressHost: ""
+  image: quay.io/keycloak/keycloak:26.3
+  adminUser: admin
+  adminPassword: change-me-too
+  postgres:
+    image: postgres:17-alpine
+    database: keycloak
+    username: keycloak
+    password: change-me-keycloak
+    storage: 2Gi

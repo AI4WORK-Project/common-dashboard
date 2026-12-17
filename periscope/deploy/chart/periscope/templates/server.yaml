@@ -1,0 +1,149 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+SPDX-License-Identifier: MIT
+*/ -}}
+{{- if not .Values.serviceAccount.name }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "periscope.fullname" . }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+{{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "periscope.fullname" . }}-data
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- if .Values.persistence.storageClass }}
+  storageClassName: {{ .Values.persistence.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "periscope.fullname" . }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: periscope
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "periscope.fullname" . }}
+  labels:
+{{ include "periscope.labels" . | indent 4 }}
+spec:
+  replicas: 1   # single replica: in-memory sessions/token cache (Q2 — HA with sticky sessions / redis later)
+  strategy:
+    type: Recreate   # the data PVC is RWO; also avoids split-brain sessions
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: periscope
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: periscope
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name | default (include "periscope.fullname" .) }}
+      securityContext:
+        runAsNonRoot: true
+        # the PVC (rook-ceph-block) mounts root-owned; the non-root server
+        # (uid 10001) needs group ownership to write kubeconfigs/sessions
+        fsGroup: 10001
+      {{- if .Values.imagePullSecret }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret }}
+      {{- end }}
+      containers:
+        - name: server
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - "--static"
+            - "/app/shell-dist"
+            - "--in-cluster"
+            # cluster tools (headlamp) live with the platform
+            - "--tool-namespace={{ .Release.Namespace }}"
+            {{- if .Values.toolManifests }}
+            - "--manifests-dir=/etc/periscope/manifests"
+            {{- end }}
+            {{- if .Values.defaultInClusterIdentity }}
+            # demo identity: the pod's ServiceAccount is the default
+            # cluster for users without an uploaded kubeconfig
+            - "--default-in-cluster"
+            {{- end }}
+            - "--data-dir"
+            - "/data"
+            - "--config"
+            - "/etc/periscope/config.yaml"
+            - "--headlamp-namespace"
+            - {{ .Values.headlampNamespace | default "" | quote }}
+            # The callback origin: ingress-scheme + host (the server cannot
+            # know its external origin from inside the pod).
+            - "--auth-callback"
+            - {{ printf "%s://%s/api/auth/callback" ( .Values.ingress.externalScheme | default (ternary "https" "http" .Values.ingress.tls.enabled) ) .Values.ingress.host | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/periscope
+              readOnly: true
+            - name: data
+              mountPath: /data
+            {{- if .Values.toolManifests }}
+            - name: tool-manifests
+              mountPath: /etc/periscope/manifests
+              readOnly: true
+            {{- end }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              # 512Mi OOMKilled twice on the test cluster (discovery scans
+              # 100+ namespaces with the fallback identity + per-user
+              # shipper buffers) — each restart wipes in-memory sessions.
+              memory: 1Gi
+      volumes:
+        {{- if .Values.toolManifests }}
+        - name: tool-manifests
+          configMap:
+            name: {{ include "periscope.fullname" . }}-tool-manifests
+        {{- end }}
+        - name: config
+          secret:
+            secretName: {{ include "periscope.fullname" . }}-config
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "periscope.fullname" . }}-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

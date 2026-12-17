@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Pinned third-party versions (spec §16 requirement).
+# Bumping = conscious act; images referenced by digest in production.
+keycloak: quay.io/keycloak/keycloak:26.3
+headlamp: ghcr.io/headlamp-k8s/headlamp:v0.45.0
+mongo-express: mongo-express:1.0.2
+adminer: adminer:4.8.1
+postgres: postgres:17-alpine
+mongodb: mongo:8
+otel-collector: otel/opentelemetry-collector-contrib:0.116.0   # data plane (Phase 1)
+loki: grafana/loki:3.4.2                                       # data plane (Phase 1)
+prometheus: prom/prometheus:v3.1.0                             # data plane (Phase 1)
+tempo: grafana/tempo:2.6.1                                     # data plane (Phase 1)
+grafana: grafana/grafana:11.4.0                                     # diagnostics / logs UI

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# MongoDB — mongo-express companion (replaces the native provider).
+# Credentials: the secret NAME comes from the detection (config hint
+# credentialsSecret, or discovery's <workload>-credentials guess wired
+# via credentialsSecretGuess); the manifest only maps keys to env vars.
+id: mongodb
+name: MongoDB
+description: Document database
+match:
+  labels: {companions.example.com/type: mongodb}   # explicit tool label
+  image: ["mongo"]
+  ports: [27017]
+credentialsSecretGuess: "{{.Workload}}-credentials"   # placeholder template for the secret name
+companions:
+  - id: admin-ui
+    name: Mongo Express
+    description: Administration UI for MongoDB
+    kind: admin-ui
+    image: mongo-express:1.0.2
+    port: 8081
+    pathMode: base-url
+    basePathArg: false
+    targetHostEnv: ME_CONFIG_MONGODB_SERVER
+    targetPortEnv: ME_CONFIG_MONGODB_PORT
+    credentialEnvs:
+      - {env: ME_CONFIG_MONGODB_ADMINUSERNAME, key: username}
+      - {env: ME_CONFIG_MONGODB_ADMINPASSWORD, key: password}
+    env:
+      - {name: ME_CONFIG_BASICAUTH, value: "false"}
+      - {name: ME_CONFIG_SITE_BASEURL, value: "{{.BasePath}}/"}
+    probePath: /
+    probePathMode: base

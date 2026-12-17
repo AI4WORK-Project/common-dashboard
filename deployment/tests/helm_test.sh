@@ -104,4 +104,11 @@ assert_has "site routes mounted where Compose mounts them" "$site" "mountPath: /
 off="$(render --set gateway.enabled=false)"
 [[ "$off" != *"ai4work-gateway"* ]] && ok "gateway can be turned off" || fail "gateway can be turned off"
 
+# Periscope's own chart, from ../periscope, with the tool manifests the docs pass
+P=../periscope/deploy/chart/periscope
+out="$(helm lint "$P" 2>&1)" && ok "periscope chart: helm lint" || fail "periscope chart: helm lint" "$(tail -3 <<<"$out")"
+pr="$(helm template periscope "$P" -n periscope --set-file toolManifests.mongodb=../periscope/deploy/manifests/mongodb.yaml 2>&1)"
+assert_has "periscope chart renders the server" "$pr" "kind: Deployment"
+assert_has "periscope chart carries the given tool manifest" "$pr" "mongodb"
+
 finish

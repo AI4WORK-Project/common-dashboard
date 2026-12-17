@@ -106,25 +106,37 @@ TLS and authentication) that this chart does not provide.
 ## Periscope
 
 Periscope is installed separately, in its own namespace, from its own chart. It is not
-part of the `ai4work` chart.
+part of the `ai4work` chart. Its code and chart are in the `periscope/` folder at the root
+of this repository; the commands below run from `deployment/`.
+
+Build its image and push it to a registry your cluster can pull from:
+
+```bash
+PERISCOPE_TAG=0.1.0 scripts/build-images.sh periscope
+docker tag ghcr.io/ai4work-project/periscope:0.1.0 <your-registry>/periscope:0.1.0
+docker push <your-registry>/periscope:0.1.0
+```
 
 ```bash
 kubectl create namespace periscope
 ```
 
 ```bash
-helm install periscope <PERISCOPE_CHART> -n periscope -f ~/ai4work/periscope-values.yaml
+helm install periscope ../periscope/deploy/chart/periscope -n periscope -f ~/ai4work/periscope-values.yaml \
+  --set-file toolManifests.mongodb=../periscope/deploy/manifests/mongodb.yaml \
+  --set-file toolManifests.postgresql=../periscope/deploy/manifests/postgresql.yaml \
+  --set-file toolManifests.elasticsearch=../periscope/deploy/manifests/elasticsearch.yaml
 ```
 
 In `periscope-values.yaml` (outside this repository):
 
-- `image.repository`: `<PERISCOPE_IMAGE>` (without the tag) and `image.tag`;
+- `image.repository`: `<your-registry>/periscope` and `image.tag`;
 - the host names for Periscope and its Keycloak (Ingress), matching your DNS;
 - **replace every default password and client secret** in the chart's values (Keycloak
   admin, Keycloak database, OIDC client secret) with your own;
 - the namespaces Periscope may inspect, e.g. `ai4work`.
 
-The full list of settings is in the chart's own `values.yaml` at `<PERISCOPE_REPO_URL>`.
+The full list of settings is in [the chart's `values.yaml`](../../periscope/deploy/chart/periscope/values.yaml).
 Users sign in through Keycloak and upload their own kubeconfig; Periscope can see only
 what that kubeconfig allows.
 

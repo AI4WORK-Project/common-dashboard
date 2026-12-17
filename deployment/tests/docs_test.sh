@@ -35,9 +35,10 @@ done
 for f in periscope dtms; do [ -f "docs/components/$f.md" ] && ok "docs/components/$f.md exists" || fail "docs/components/$f.md exists"; done
 
 # 3. Periscope only through placeholders
-for ph in '<PERISCOPE_REPO_URL>' '<PERISCOPE_CHART>' '<PERISCOPE_IMAGE>'; do
-  grep -qF "$ph" docs/components/periscope.md 2>/dev/null && ok "periscope doc uses $ph" || fail "periscope doc uses $ph"
-done
+# Periscope's code is in this repository now: no placeholders, and the docs install its chart from here
+! grep -rqF '<PERISCOPE_' README.md docs && ok "no Periscope placeholders left" || fail "no Periscope placeholders left" "$(grep -rnF '<PERISCOPE_' README.md docs)"
+grep -qF 'helm install periscope ../periscope/deploy/chart/periscope' docs/kubernetes.md && ok "kubernetes.md installs the chart from this repository" || fail "kubernetes.md installs the chart from this repository"
+[ -f ../periscope/deploy/chart/periscope/Chart.yaml ] && ok "Periscope chart is in the repository" || fail "Periscope chart is in the repository"
 
 # 4. every variable in .env.example is explained somewhere in the docs
 for v in $(grep -oE '^[A-Z_]+=' .env.example | tr -d =); do

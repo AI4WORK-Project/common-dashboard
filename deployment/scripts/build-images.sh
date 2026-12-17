@@ -10,7 +10,7 @@
 #
 # With no component, builds the ones listed in COMPOSE_PROFILES. Settings come from the
 # environment first, then from .env (or the file named by ENV_FILE):
-#   <X>_TAG          image tag to build (the same setting Compose uses)
+#   <X>_TAG          image tag to build (the same setting Compose uses; PERISCOPE_TAG defaults to local)
 #   <X>_REF          git tag, branch or commit to build (default: tag v<X>_TAG or <X>_TAG)
 #   SOURCE_BASE_URL  where the repositories live (default https://github.com/AI4WORK-Project)
 #   BUILD_DIR        where sources are fetched (default ./.build-src)
@@ -33,7 +33,7 @@ fi
 SOURCE_BASE_URL="${SOURCE_BASE_URL:-https://github.com/AI4WORK-Project}"
 BUILD_DIR="${BUILD_DIR:-./.build-src}"
 REGISTRY=ghcr.io/ai4work-project
-COMPONENTS="sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool"
+COMPONENTS="sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool periscope"
 
 run() { echo "+ $*" >&2; [ $DRY -eq 1 ] || "$@"; }   # progress on stderr; stdout carries results
 die() { echo "build-images: $*" >&2; exit 1; }
@@ -125,6 +125,12 @@ build_lta_arch() {
   local tag img dir; tag="$(tag_of LTA_ARCH)"; img="$REGISTRY/lta-arch:$tag"; announce "$img"
   dir="$(fetch lta-arch LTA_ARCH "$tag")"
   run docker build --platform linux/amd64 -t "$img" "$dir"   # up-aries has no Linux ARM binary
+}
+
+# Periscope's source is in this repository (../periscope): nothing to fetch.
+build_periscope() {
+  local img="$REGISTRY/periscope:${PERISCOPE_TAG:-local}"; announce "$img"
+  run docker build -t "$img" ../periscope
 }
 
 build_what_if_tool() {
