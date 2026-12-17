@@ -58,3 +58,5 @@ jobs:
         run: echo "$GHCR_READ_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Start real containers and check them
         run: bash tests/smoke_test.sh
+      - name: Gateway (routing, not-deployed page, route-file errors)
+        run: bash tests/gateway_test.sh
