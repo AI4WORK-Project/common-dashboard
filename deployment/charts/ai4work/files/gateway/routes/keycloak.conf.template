@@ -12,5 +12,6 @@ server {
     include /etc/nginx/ai4work/oauth2-endpoints.conf;
     location /realms/ai4work/ { proxy_pass $upstream; }
     location /resources/ { proxy_pass $upstream; }
+    location = / { return 302 $ai4work_proto://$http_host/realms/ai4work/account/; }
     location / { return 404; }
 }

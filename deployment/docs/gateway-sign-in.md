@@ -30,7 +30,8 @@ session is a cookie for `.<BASE_DOMAIN>`, so it covers every component's address
 - If the sign-in service isn't running while sign-in is on, people get a
   "Sign-in is not available" page. The gateway never lets them through to the component.
 - Only Keycloak's sign-in pages are reachable at `auth.<BASE_DOMAIN>`. Its admin console
-  and other realms are not.
+  and other realms are not. Opening `auth.<BASE_DOMAIN>` itself shows the person's
+  Keycloak account page, where they can change their password.
 
 **Sign-in needs a real domain name.** Browsers don't share one sign-in cookie between
 `*.localhost` addresses, so `BASE_DOMAIN=localhost` (the default) doesn't work with
@@ -235,6 +236,9 @@ The gateway sets these headers itself and removes any copy a client sends, wheth
 sign-in is on or off. It sends no email: people can change their own email in Keycloak,
 and an unchecked email could be passed off as someone else's.
 
+Components never receive the sign-in cookie (`_oauth2_proxy`): the gateway removes it, so
+a component can't reuse someone's session on the others.
+
 Trust these headers only on requests that came through the gateway. A component's own
 port (`SWS_PORT` and the others) doesn't go through it, so keep those ports on this
 machine (`BIND_ADDRESS=127.0.0.1`).
@@ -268,6 +272,12 @@ The `rd=` part is the address of Keycloak's sign-out page, URL-encoded. Plain
 straight back in.
 
 ## Limits
+
+- A session lasts one hour. After that the browser goes back through Keycloak, which
+  signs the person in again without asking while their Keycloak session is alive. So a
+  user you disable or sign out in Keycloak keeps access for up to an hour. A program's
+  token is checked on every request and stops working when it expires (5 minutes by
+  default).
 
 - Everyone who signs in can open every protected component. Limiting a component to a
   group is not available yet.

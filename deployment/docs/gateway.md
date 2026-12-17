@@ -197,14 +197,19 @@ duplicate. For example, to accept uploads up to 500 MB on `/upload`:
 ```
 
 If such a location sets its own `proxy_set_header`, nginx drops the route's headers for
-that location, including the ones that say who signed in. Repeat these three lines in it,
-or a client could send its own identity headers:
+that location, including the ones that say who signed in. Repeat these four lines in it,
+or a client could send its own identity headers, and your service would receive the
+sign-in cookie:
 
 ```nginx
         proxy_set_header X-Forwarded-User $ai4work_user;
         proxy_set_header X-Forwarded-Groups $ai4work_groups;
         proxy_set_header X-Forwarded-Email "";
+        proxy_set_header Cookie $ai4work_cookie;
 ```
+
+The same goes for `error_page`: a location with its own loses the sign-in redirect, and
+browsers get a bare `401` instead of the sign-in page.
 
 ## Checking the configuration
 

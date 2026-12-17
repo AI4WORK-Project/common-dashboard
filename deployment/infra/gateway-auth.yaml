@@ -33,6 +33,8 @@ services:
       OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL: "true"
       # Keep Keycloak's tokens out of the cookie: it stays small for every component.
       OAUTH2_PROXY_SESSION_COOKIE_MINIMAL: "true"
+      # The cookie is never re-checked with Keycloak: a disabled user keeps access this long.
+      OAUTH2_PROXY_COOKIE_EXPIRE: "1h"
       OAUTH2_PROXY_SET_XAUTHREQUEST: "true"         # the user's name, email and groups for the gateway
       OAUTH2_PROXY_REVERSE_PROXY: "true"            # behind the gateway
       OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180

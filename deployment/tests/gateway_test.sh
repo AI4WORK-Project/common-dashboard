@@ -60,6 +60,7 @@ server {
     client_max_body_size 100m;  # stock nginx refuses over 1 MB itself; the upload test must check the gateway
     location ~ /headers$ { return 200 "host=$http_host xfh=$http_x_forwarded_host proto=$http_x_forwarded_proto"; }
     location = /redir { return 301 /target; }
+    location ~ /cookies$ { return 200 "cookie=[$http_cookie]"; }
     location ~ /whoami$ { return 200 "user=[$http_x_forwarded_user] email=[$http_x_forwarded_email] groups=[$http_x_forwarded_groups]"; }
     location / { root /usr/share/nginx/html; }
 }
@@ -129,6 +130,11 @@ c="$(get fake-extra.localhost:$GATEWAY_PORT /upload/headers)"
 c="$(get_h fake-app.localhost /whoami "X-Forwarded-User: admin" "X-Forwarded-Email: admin@example.org" "X-Forwarded-Groups: /admins")"
 [ "$(body)" = "user=[] email=[] groups=[]" ] && ok "sign-in off: forged identity headers are removed" || fail "sign-in off: forged identity headers are removed" "$(body)"
 
+c="$(get_h fake-app.localhost /cookies "Cookie: _oauth2_proxy=secret; a=1")"
+[ "$(body)" = "cookie=[a=1]" ] && ok "sign-in off: the sign-in cookie never reaches components" || fail "sign-in off: the sign-in cookie never reaches components" "$(body)"
+r="$(redirect_of "auth.localhost:$GATEWAY_PORT" "Accept: text/html")"
+[ "$r" = "302 http://auth.localhost:$GATEWAY_PORT/realms/ai4work/account/" ] \
+  && ok "the sign-in address opens Keycloak's account page" || fail "the sign-in address opens Keycloak's account page" "got $r"
 c="$(get auth.localhost /admin/)"
 [ "$c" = 404 ] && ok "Keycloak admin console is not routed" || fail "Keycloak admin console is not routed" "code=$c"
 c="$(get auth.localhost /realms/master/protocol/openid-connect/token)"
@@ -209,6 +215,10 @@ c="$(get_h fake-app.localhost /whoami "Cookie: session=good")"
 c="$(get_h fake-app.localhost /whoami "Cookie: session=good" "X-Forwarded-User: admin" "X-Forwarded-Groups: /admins")"
 [ "$(body)" = "user=[alice] email=[] groups=[/team-a]" ] \
   && ok "sign-in on: forged identity headers are replaced" || fail "sign-in on: forged identity headers are replaced" "$(body)"
+c="$(get_h fake-app.localhost /cookies "Cookie: a=1; _oauth2_proxy=secret; session=good; b=2")"
+[ "$(body)" = "cookie=[a=1; session=good; b=2]" ] && ok "sign-in on: the sign-in cookie never reaches components" || fail "sign-in on: the sign-in cookie never reaches components" "code=$c $(body)"
+c="$(get_h fake-app.localhost /cookies "Cookie: session=good; _oauth2_proxy=secret")"
+[ "$(body)" = "cookie=[session=good]" ] && ok "sign-in on: the sign-in cookie is removed when last" || fail "sign-in on: the sign-in cookie is removed when last" "code=$c $(body)"
 c="$(get_h fake-extra.localhost /upload/whoami "Accept: application/json")"
 [ "$c" = 401 ] && ok "sign-in on: a route's own location is protected too" || fail "sign-in on: a route's own location is protected too" "code=$c"
 c="$(get_h fake-extra.localhost /upload/whoami "Cookie: session=good")"

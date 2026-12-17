@@ -25,6 +25,14 @@ map $http_accept $ai4work_wants_html {
     default     0;
     ~text/html  1;
 }
+# The Cookie header without the sign-in cookie, so no component ever holds a session it
+# could replay on the others. shortcut: one _oauth2_proxy cookie only (no split cookies,
+# which session-cookie-minimal never makes).
+map $http_cookie $ai4work_cookie {
+    default                                                     $http_cookie;
+    "~^\s*_oauth2_proxy=[^;]*(?:;\s*)?(?<ck_rest>.*)$"           $ck_rest;
+    "~^(?<ck_pre>.*?);\s*_oauth2_proxy=[^;]*(?<ck_post>.*)$"      $ck_pre$ck_post;
+}
 map "" $ai4work_oauth2 {
     default "${OAUTH2_PROXY_UPSTREAM}";
 }

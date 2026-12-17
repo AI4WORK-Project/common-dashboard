@@ -52,6 +52,7 @@ spec:
             - {name: OAUTH2_PROXY_SKIP_JWT_BEARER_TOKENS, value: "true"}
             - {name: OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL, value: "true"}
             - {name: OAUTH2_PROXY_SESSION_COOKIE_MINIMAL, value: "true"}
+            - {name: OAUTH2_PROXY_COOKIE_EXPIRE, value: "1h"}
             - {name: OAUTH2_PROXY_SET_XAUTHREQUEST, value: "true"}
             - {name: OAUTH2_PROXY_REVERSE_PROXY, value: "true"}
             - {name: OAUTH2_PROXY_HTTP_ADDRESS, value: "0.0.0.0:4180"}

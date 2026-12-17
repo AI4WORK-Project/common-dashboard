@@ -125,6 +125,7 @@ assert_has "cookie secret read from the Secret" "$ga" $'name: OAUTH2_PROXY_COOKI
 assert_has "callback on the sign-in address" "$ga" 'value: "http://auth.localhost/oauth2/callback"'
 assert_has "cookie for every component address" "$ga" 'value: ".localhost"'
 assert_has "session cookie holds no tokens" "$ga" $'name: OAUTH2_PROXY_SESSION_COOKIE_MINIMAL, value: "true"'
+assert_has "sessions end after an hour" "$ga" $'name: OAUTH2_PROXY_COOKIE_EXPIRE, value: "1h"'
 assert_has "programs' tokens need no verified email" "$ga" $'name: OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL, value: "true"'
 tls="$(render "${GA[@]}" --set gateway.baseDomain=example.org --set gateway.ingress.enabled=true --set gateway.ingress.tlsSecret=t)"
 assert_has "callback uses https behind a TLS Ingress" "$tls" 'value: "https://auth.example.org/oauth2/callback"'
