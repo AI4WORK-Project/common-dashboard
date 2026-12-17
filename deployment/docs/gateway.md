@@ -13,6 +13,10 @@ addresses, same pages, same route files.
 A component you didn't deploy, or that isn't running, shows a "not deployed" page. The
 gateway itself keeps running.
 
+Most components have no login of their own. The gateway can ask everyone to sign in
+first, with Keycloak: people in a browser, and programs with a token. It's off by default;
+see [gateway-sign-in.md](gateway-sign-in.md).
+
 ## What you get
 
 With the defaults (`BASE_DOMAIN=localhost`, `GATEWAY_PORT=8088`):
@@ -119,7 +123,9 @@ Line by line:
   that differs between Compose and Kubernetes (see below).
 - `include /etc/nginx/ai4work/proxy.conf;` adds what every route needs: forwarded
   headers, uploads up to 50 MB, requests of up to 20 minutes, WebSockets, and the
-  "not deployed" page when your service is down.
+  "not deployed" page when your service is down. When [sign-in](gateway-sign-in.md) is
+  on, it also asks for sign-in. To keep your route open, include
+  `/etc/nginx/ai4work/proxy-public.conf` instead.
 
 Name the file `<name>.conf.template`, for example `my-planner.conf.template`. Never put
 passwords or tokens in a route file.
@@ -189,6 +195,21 @@ duplicate. For example, to accept uploads up to 500 MB on `/upload`:
         proxy_pass $upstream;
     }
 ```
+
+If such a location sets its own `proxy_set_header`, nginx drops the route's headers for
+that location, including the ones that say who signed in. Repeat these four lines in it,
+or a client could send its own identity headers, and your service would receive the
+sign-in cookie:
+
+```nginx
+        proxy_set_header X-Forwarded-User $ai4work_user;
+        proxy_set_header X-Forwarded-Groups $ai4work_groups;
+        proxy_set_header X-Forwarded-Email "";
+        proxy_set_header Cookie $ai4work_cookie;
+```
+
+The same goes for `error_page`: a location with its own loses the sign-in redirect, and
+browsers get a bare `401` instead of the sign-in page.
 
 ## Checking the configuration
 

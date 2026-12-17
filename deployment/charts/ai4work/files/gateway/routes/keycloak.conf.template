@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: Sign-in (Keycloak)
+# Keycloak's sign-in pages for realm ai4work, and the sign-in callback. Nothing else of
+# Keycloak is routed: not the admin console, not other realms (docs/gateway-sign-in.md).
+server {
+    listen 80;
+    server_name auth.${BASE_DOMAIN};
+    set $upstream http://${KEYCLOAK_UPSTREAM};
+    include /etc/nginx/ai4work/auth-off.conf;
+    include /etc/nginx/ai4work/proxy-common.conf;
+    include /etc/nginx/ai4work/oauth2-endpoints.conf;
+    location /realms/ai4work/ { proxy_pass $upstream; }
+    location /resources/ { proxy_pass $upstream; }
+    location = / { return 302 $ai4work_proto://$http_host/realms/ai4work/account/; }
+    location / { return 404; }
+}

@@ -101,6 +101,56 @@ assert_has "Ingress annotations can be set" "$ann" 'my-controller/limit: big'
 site="$(render --set gateway.siteRoutesConfigMap=my-routes)"
 assert_has "site routes ConfigMap used when given" "$site" "name: my-routes"
 assert_has "site routes mounted where Compose mounts them" "$site" "mountPath: /etc/nginx/templates/site-routes"
+# Gateway sign-in: off by default, the same files as Compose
+assert_has "sign-in off by default" "$gw" $'name: GATEWAY_AUTH\n              value: "off"'
+assert_has "sign-in switch script is in the ConfigMap" "$gw" "30-ai4work-auth.sh: |-"
+assert_has "sign-in files are in the ConfigMap" "$gw" "auth-on.conf: |-"
+assert_eq "both entrypoint scripts are executable" "$(grep -c 'mode: 0755' <<<"$gw")" 2
+assert_has "nginx include files mounted where Compose mounts them" "$gw" "mountPath: /etc/nginx/ai4work"
+auth="$(render --set gateway.auth.enabled=true --set secrets.authClientSecret=c --set secrets.authCookieSecret=k --set 'gateway.auth.publicRoutes={rabbitmq,sws}')"
+assert_has "gateway.auth.enabled switches sign-in on" "$auth" $'name: GATEWAY_AUTH\n              value: "on"'
+assert_has "public routes passed as a list" "$auth" $'name: GATEWAY_PUBLIC_ROUTES\n              value: "rabbitmq,sws"'
+assert_has "gateway reaches the sign-in service by its full name" "$auth" 'value: "ai4work-gateway-auth.ai4work.svc.cluster.local:4180"'
+# Sign-in service (oauth2-proxy)
+assert_eq "no sign-in service by default" "$(grep -c 'name: ai4work-gateway-auth$' <<<"$gw")" 0
+assert_render_fails "sign-in needs the client secret" "secrets.authClientSecret is required" --set gateway.auth.enabled=true
+assert_render_fails "sign-in needs the cookie secret" "secrets.authCookieSecret is required" --set gateway.auth.enabled=true --set secrets.authClientSecret=c
+GA=(--set gateway.auth.enabled=true --set secrets.authClientSecret=t-client --set secrets.authCookieSecret=t-cookie-0123456789abcdef012345)
+ga="$(render "${GA[@]}")"
+assert_has "sign-in service Deployment" "$ga" $'kind: Deployment\nmetadata:\n  name: ai4work-gateway-auth'
+assert_has "sign-in service Service on 4180" "$ga" "port: 4180"
+assert_has "sign-in service image pinned" "$ga" 'image: "quay.io/oauth2-proxy/oauth2-proxy:v7.15.1"'
+assert_has "client secret read from the Secret" "$ga" $'name: OAUTH2_PROXY_CLIENT_SECRET\n              valueFrom: {secretKeyRef: {name: ai4work-secrets, key: authClientSecret}}'
+assert_has "cookie secret read from the Secret" "$ga" $'name: OAUTH2_PROXY_COOKIE_SECRET\n              valueFrom: {secretKeyRef: {name: ai4work-secrets, key: authCookieSecret}}'
+assert_has "callback on the sign-in address" "$ga" 'value: "http://auth.localhost/oauth2/callback"'
+assert_has "cookie for every component address" "$ga" 'value: ".localhost"'
+assert_has "session cookie holds no tokens" "$ga" $'name: OAUTH2_PROXY_SESSION_COOKIE_MINIMAL, value: "true"'
+assert_has "sessions end after an hour" "$ga" $'name: OAUTH2_PROXY_COOKIE_EXPIRE, value: "1h"'
+assert_has "programs' tokens need no verified email" "$ga" $'name: OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL, value: "true"'
+tls="$(render "${GA[@]}" --set gateway.baseDomain=example.org --set gateway.ingress.enabled=true --set gateway.ingress.tlsSecret=t)"
+assert_has "callback uses https behind a TLS Ingress" "$tls" 'value: "https://auth.example.org/oauth2/callback"'
+ext="$(render "${GA[@]}" --set gateway.auth.issuerUrl=https://sso.example.org/realms/site)"
+assert_has "an existing Keycloak: tokens fetched from it" "$ext" 'value: "https://sso.example.org/realms/site/protocol/openid-connect/token"'
+# Bundled Keycloak
+KC=(--set keycloak.enabled=true --set secrets.authClientSecret=c)
+assert_render_fails "Keycloak needs the admin password" "keycloak.adminPassword is required" "${KC[@]}"
+assert_render_fails "Keycloak needs the database password" "keycloak.postgres.password is required" "${KC[@]}" --set keycloak.adminPassword=a
+assert_render_fails "Keycloak needs the gateway client's secret" "secrets.authClientSecret is required" --set keycloak.enabled=true --set keycloak.adminPassword=a --set keycloak.postgres.password=d
+kc="$(render "${KC[@]}" --set keycloak.adminPassword=t-admin --set keycloak.postgres.password=t-db)"
+assert_has "Keycloak Deployment" "$kc" $'kind: Deployment\nmetadata:\n  name: ai4work-keycloak'
+assert_has "Keycloak database" "$kc" $'kind: StatefulSet\nmetadata:\n  name: ai4work-keycloak-db'
+assert_has "Keycloak in production mode" "$kc" '- start'
+[[ "$kc" != *"start-dev"* ]] && ok "Keycloak not in development mode" || fail "Keycloak not in development mode"
+assert_has "Keycloak admin password from the Secret" "$kc" $'name: KC_BOOTSTRAP_ADMIN_PASSWORD\n              valueFrom: {secretKeyRef: {name: ai4work-secrets, key: keycloakAdminPassword}}'
+assert_has "realm registers the password-change action" "$kc" '"providerId": "UPDATE_PASSWORD", "enabled": true'
+assert_has "tokens carry the gateway's audience" "$kc" '"included.client.audience": "ai4work-gateway"'
+assert_has "Keycloak's public address" "$kc" '--hostname=http://auth.localhost'
+assert_has "admin console at the port-forward address" "$kc" '--hostname-admin=http://localhost:8080'
+assert_has "admin console address can be changed" "$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set keycloak.adminUrl=http://localhost:18189)" '--hostname-admin=http://localhost:18189'
+kca="$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set gateway.auth.enabled=true --set secrets.authCookieSecret=k)"
+assert_has "sign-in service reaches the bundled Keycloak inside the cluster" "$kca" 'value: "http://ai4work-keycloak.ai4work.svc.cluster.local:8080/realms/ai4work/protocol/openid-connect/token"'
+[[ "$(render "${KC[@]}" --set keycloak.adminPassword=a --set keycloak.postgres.password=d --set gateway.ingress.enabled=true --set gateway.baseDomain=example.org)" != *"/admin"* ]] \
+  && ok "no Ingress or route for the Keycloak admin console" || fail "no Ingress or route for the Keycloak admin console"
 off="$(render --set gateway.enabled=false)"
 [[ "$off" != *"ai4work-gateway"* ]] && ok "gateway can be turned off" || fail "gateway can be turned off"
 

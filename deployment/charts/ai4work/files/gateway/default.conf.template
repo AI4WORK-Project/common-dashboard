@@ -19,6 +19,24 @@ map $http_x_forwarded_proto $ai4work_proto {
     ''      $scheme;
 }
 
+# Sign-in (docs/gateway-sign-in.md): browsers ask for HTML and are sent to the sign-in page;
+# programs get 401. The sign-in service is reached through ${OAUTH2_PROXY_UPSTREAM}.
+map $http_accept $ai4work_wants_html {
+    default     0;
+    ~text/html  1;
+}
+# The Cookie header without the sign-in cookie, so no component ever holds a session it
+# could replay on the others. shortcut: one _oauth2_proxy cookie only (no split cookies,
+# which session-cookie-minimal never makes).
+map $http_cookie $ai4work_cookie {
+    default                                                     $http_cookie;
+    "~^\s*_oauth2_proxy=[^;]*(?:;\s*)?(?<ck_rest>.*)$"           $ck_rest;
+    "~^(?<ck_pre>.*?);\s*_oauth2_proxy=[^;]*(?<ck_post>.*)$"      $ck_pre$ck_post;
+}
+map "" $ai4work_oauth2 {
+    default "${OAUTH2_PROXY_UPSTREAM}";
+}
+
 # The landing page, at ${BASE_DOMAIN} and at any address no route claims.
 server {
     listen 80 default_server;

@@ -62,6 +62,7 @@ place **outside** this repository, for example `~/ai4work/my-values.yaml`, and e
 | LTA-SHARP | `ltaSharp` | a node with 10 GB+ memory (amd64) |
 | ARCH | `ltaArch` | — |
 | What-if tool | `whatIfUi`, `whatIfApi`, `whatIfGateway` | `secrets.postgresPassword`, `secrets.whatIfJwtSecret`, `whatIfApi.publicUrl`, `whatIfGateway.env.OLLAMA_URL` |
+| Sign-in at the gateway | `gateway.auth`, `keycloak` | `secrets.authClientSecret`, `secrets.authCookieSecret`, `keycloak.adminPassword`, `keycloak.postgres.password`; see [gateway-sign-in.md](gateway-sign-in.md#on-kubernetes) |
 
 Missing required settings stop the install with a message naming the setting.
 
@@ -96,7 +97,9 @@ kubectl -n ai4work port-forward svc/ai4work-sws 8080:8080
 ```
 
 To publish one, enable its Ingress (`<component>.ingress.enabled: true` and `host`).
-Most components have no login: publish them only behind your own authentication and TLS.
+Most components have no login: publish them only behind your own authentication and TLS,
+or through the gateway with [sign-in](gateway-sign-in.md) on. A component's own Ingress
+does not go through the gateway's sign-in.
 
 Kafka is reachable inside the cluster only, at `ai4work-kafka:9092`, and only from pods
 of this release (a NetworkPolicy blocks others, if your cluster enforces

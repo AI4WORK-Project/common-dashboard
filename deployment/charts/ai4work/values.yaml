@@ -8,6 +8,8 @@
 # Each one is required only when a component that uses it is enabled.
 secrets:
   rabbitmqPassword: ""     # contextAwareness
+  authClientSecret: ""     # gateway.auth: the Keycloak client's secret
+  authCookieSecret: ""     # gateway.auth: 32 characters, e.g. openssl rand -hex 16
   postgresPassword: ""     # whatIfApi
   whatIfJwtSecret: ""      # whatIfApi
 
@@ -24,6 +26,18 @@ rabbitmq:
 postgres:
   image: postgres:18.1
   storage: 5Gi
+
+# Keycloak for gateway sign-in (docs/gateway-sign-in.md), at auth.<gateway.baseDomain>.
+# Its admin console is not routed: kubectl port-forward svc/ai4work-keycloak 8080, then /admin.
+keycloak:
+  enabled: false
+  image: quay.io/keycloak/keycloak:26.3
+  adminPassword: ""   # required; the admin user is "admin"
+  adminUrl: http://localhost:8080   # where you open the admin console through kubectl port-forward
+  postgres:
+    image: postgres:18.1
+    password: ""      # required
+    storage: 1Gi
 
 # --- Components ---------------------------------------------------------------
 # Semantic message bus: the chart from the semantic-message-bus repo (charts/semantic-bus).
@@ -121,6 +135,18 @@ gateway:
     LTA_ARCH_UPSTREAM: "{{ .Release.Name }}-lta-arch.{{ .Release.Namespace }}.svc.cluster.local:8001"
     WHATIF_UPSTREAM: "{{ .Release.Name }}-what-if-gateway.{{ .Release.Namespace }}.svc.cluster.local:80"
     RABBITMQ_MGMT_UPSTREAM: "ai4work-rabbitmq.{{ .Release.Namespace }}.svc.cluster.local:15672"   # fixed broker name
+    KEYCLOAK_UPSTREAM: "ai4work-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080"   # fixed name, like the brokers
+    OAUTH2_PROXY_UPSTREAM: "{{ .Release.Name }}-gateway-auth.{{ .Release.Namespace }}.svc.cluster.local:4180"   # the sign-in service
+  # Sign-in at the gateway (docs/gateway-sign-in.md). Off by default.
+  auth:
+    enabled: false     # also needs secrets.authClientSecret and secrets.authCookieSecret
+    publicRoutes: []   # built-in routes that stay open when sign-in is on, e.g. [lta-arch, sws]
+    image: {repository: quay.io/oauth2-proxy/oauth2-proxy, tag: v7.15.1}
+    clientId: ai4work-gateway
+    publicUrl: ""      # default: http(s)://auth.<baseDomain> (https with ingress.tlsSecret)
+    issuerUrl: ""      # default: <publicUrl>/realms/ai4work; set it for an existing Keycloak
+    backchannelUrl: "" # default: the bundled Keycloak's Service, else the issuer
+    cookieSecure: true
   siteRoutesConfigMap: ""   # a ConfigMap with your own route files (docs/gateway.md)
   ingress:
     enabled: false

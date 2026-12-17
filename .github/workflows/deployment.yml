@@ -60,6 +60,8 @@ jobs:
         run: bash tests/smoke_test.sh
       - name: Gateway (routing, not-deployed page, route-file errors)
         run: bash tests/gateway_test.sh
+      - name: Gateway sign-in (Keycloak, browsers and programs, end to end)
+        run: bash tests/auth_test.sh
 
   periscope:
     runs-on: ubuntu-latest

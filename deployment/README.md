@@ -87,6 +87,7 @@ your site's own configuration, see [docs/pilot-configuration.md](docs/pilot-conf
 | Use my site's own configuration files | [docs/pilot-configuration.md](docs/pilot-configuration.md) |
 | Deploy on Kubernetes | [docs/kubernetes.md](docs/kubernetes.md) |
 | Reach every component through one address, or add my own component to it | [docs/gateway.md](docs/gateway.md) |
+| Ask everyone to sign in (Keycloak) before reaching a component | [docs/gateway-sign-in.md](docs/gateway-sign-in.md) |
 | Get access to the images | [docs/images-and-access.md](docs/images-and-access.md) |
 | Build an image from source when it can't be pulled | [docs/building-images.md](docs/building-images.md) |
 | See which versions are tested together | [docs/versions.md](docs/versions.md) |
@@ -99,6 +100,9 @@ your site's own configuration, see [docs/pilot-configuration.md](docs/pilot-conf
 - Every port listens on **this machine only** (`127.0.0.1`) until you set
   `BIND_ADDRESS` in `.env`. Most components have no login of their own: before opening
   them to a network, read [docs/troubleshooting.md](docs/troubleshooting.md#opening-the-stack-to-other-machines).
+- The gateway can ask everyone to sign in with Keycloak first, people and programs alike:
+  [docs/gateway-sign-in.md](docs/gateway-sign-in.md). Then open only the gateway
+  (`GATEWAY_BIND_ADDRESS`), not the components' own ports.
 - Secrets live only in `.env` (never committed; `.gitignore` covers it).
 - Never commit site configuration: `config/` is ignored by Git for that reason.
 

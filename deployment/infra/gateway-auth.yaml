@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# The gateway's sign-in service (oauth2-proxy), profile gateway-auth. The gateway asks it about
+# every request when GATEWAY_AUTH=on (docs/gateway-sign-in.md). Only the gateway reaches it.
+# oauth2-proxy refuses to start without AUTH_CLIENT_SECRET and AUTH_COOKIE_SECRET
+# ("missing setting: client-secret" / "cookie-secret"), so there are no default secrets.
+services:
+  gateway-auth:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.1
+    profiles: [gateway-auth]
+    restart: unless-stopped
+    environment:
+      OAUTH2_PROXY_PROVIDER: keycloak-oidc
+      OAUTH2_PROXY_CLIENT_ID: ${AUTH_CLIENT_ID:-ai4work-gateway}
+      OAUTH2_PROXY_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-}
+      OAUTH2_PROXY_COOKIE_SECRET: ${AUTH_COOKIE_SECRET:-}
+      OAUTH2_PROXY_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}   # false only for plain-HTTP tests
+      # One callback for all components, and one session cookie for all their addresses.
+      OAUTH2_PROXY_REDIRECT_URL: ${AUTH_PUBLIC_URL:-http://auth.${BASE_DOMAIN:-localhost}:${GATEWAY_PORT:-8088}}/oauth2/callback
+      OAUTH2_PROXY_COOKIE_DOMAINS: .${BASE_DOMAIN:-localhost}
+      OAUTH2_PROXY_WHITELIST_DOMAINS: .${BASE_DOMAIN:-localhost}:*   # after sign-in, only back to a component
+      # Browsers use the issuer's address; tokens and keys are fetched over the stack's own network.
+      OAUTH2_PROXY_OIDC_ISSUER_URL: ${AUTH_ISSUER_URL:-${AUTH_PUBLIC_URL:-http://auth.${BASE_DOMAIN:-localhost}:${GATEWAY_PORT:-8088}}/realms/ai4work}
+      OAUTH2_PROXY_SKIP_OIDC_DISCOVERY: "true"
+      OAUTH2_PROXY_LOGIN_URL: ${AUTH_ISSUER_URL:-${AUTH_PUBLIC_URL:-http://auth.${BASE_DOMAIN:-localhost}:${GATEWAY_PORT:-8088}}/realms/ai4work}/protocol/openid-connect/auth
+      OAUTH2_PROXY_REDEEM_URL: ${AUTH_BACKCHANNEL_URL:-http://keycloak:8080/realms/ai4work}/protocol/openid-connect/token
+      OAUTH2_PROXY_OIDC_JWKS_URL: ${AUTH_BACKCHANNEL_URL:-http://keycloak:8080/realms/ai4work}/protocol/openid-connect/certs
+      OAUTH2_PROXY_CODE_CHALLENGE_METHOD: S256
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+      OAUTH2_PROXY_EMAIL_DOMAINS: "*"
+      OAUTH2_PROXY_SKIP_JWT_BEARER_TOKENS: "true"   # programs send a Keycloak access token
+      # Programs' tokens carry no email, and nothing here grants access by email.
+      OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL: "true"
+      # Keep Keycloak's tokens out of the cookie: it stays small for every component.
+      OAUTH2_PROXY_SESSION_COOKIE_MINIMAL: "true"
+      # The cookie is never re-checked with Keycloak: a disabled user keeps access this long.
+      OAUTH2_PROXY_COOKIE_EXPIRE: "1h"
+      OAUTH2_PROXY_SET_XAUTHREQUEST: "true"         # the user's name, email and groups for the gateway
+      OAUTH2_PROXY_REVERSE_PROXY: "true"            # behind the gateway
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180

@@ -77,4 +77,36 @@ PY
 )"
 [ "$same" = same ] && ok "docs route template matches the real route files" || fail "docs route template matches the real route files" "$same"
 
+# 5. gateway sign-in: one guide, a section per platform, every setting documented where it applies
+G=docs/gateway-sign-in.md
+grep -q '](docs/gateway-sign-in.md)' README.md && ok "README links $G" || fail "README links $G"
+grep -q '](gateway-sign-in.md)' docs/gateway.md && ok "gateway doc links $G" || fail "gateway doc links $G"
+section() { python3 -c 'import re,sys; t=open(sys.argv[1]).read(); m=re.search(r"^## "+re.escape(sys.argv[2])+r"\n(.*?)(?=^## |\Z)", t, re.S|re.M); print(m.group(1) if m else "")' "$G" "$1" 2>/dev/null; }
+compose="$(section 'With Docker Compose')"; k8s="$(section 'On Kubernetes')"
+[ -n "$compose" ] && ok "$G has a Docker Compose section" || fail "$G has a Docker Compose section"
+[ -n "$k8s" ] && ok "$G has a Kubernetes section" || fail "$G has a Kubernetes section"
+for s in GATEWAY_AUTH GATEWAY_PUBLIC_ROUTES GATEWAY_BIND_ADDRESS AUTH_PUBLIC_URL AUTH_ISSUER_URL AUTH_BACKCHANNEL_URL AUTH_CLIENT_ID \
+         AUTH_CLIENT_SECRET AUTH_COOKIE_SECRET AUTH_COOKIE_SECURE KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_DB_PASSWORD KEYCLOAK_ADMIN_PORT \
+         KEYCLOAK_ADMIN_BIND KEYCLOAK_ADMIN_URL gateway-auth 127.0.0.1.nip.io; do
+  [[ "$compose" == *"$s"* ]] && ok "Compose section explains $s" || fail "Compose section explains $s"
+done
+for s in gateway.auth.enabled gateway.auth.publicRoutes gateway.auth.publicUrl gateway.auth.issuerUrl gateway.auth.backchannelUrl \
+         gateway.auth.clientId gateway.auth.cookieSecure secrets.authClientSecret secrets.authCookieSecret keycloak.enabled \
+         keycloak.adminPassword keycloak.postgres.password keycloak.adminUrl port-forward; do
+  [[ "$k8s" == *"$s"* ]] && ok "Kubernetes section explains $s" || fail "Kubernetes section explains $s"
+done
+for s in 'Authorization: Bearer' 'oidc-audience-mapper' 'Audience' 'X-Forwarded-User' 'X-Forwarded-Groups' 'include /etc/nginx/ai4work/proxy-public.conf;' \
+         '/oauth2/sign_out?rd=' 'Existing Keycloak'; do
+  grep -qF -- "$s" "$G" 2>/dev/null && ok "$G mentions $s" || fail "$G mentions $s"
+done
+[ -f charts/ai4work/files/gateway/proxy-public.conf ] && ok "the documented proxy-public.conf exists" || fail "the documented proxy-public.conf exists"
+for r in $(ls charts/ai4work/files/gateway/routes/ | sed 's/.conf.template//'); do
+  grep -qF "\`$r\`" "$G" 2>/dev/null && ok "$G names route $r for GATEWAY_PUBLIC_ROUTES" || fail "$G names route $r for GATEWAY_PUBLIC_ROUTES"
+done
+for s in 'Sign-in is not available' 'missing setting: client-secret' 'redirect_uri' 'GATEWAY_AUTH must be on or off'; do
+  grep -qF -- "$s" docs/troubleshooting.md && ok "troubleshooting covers: $s" || fail "troubleshooting covers: $s"
+done
+grep -qF 'proxy-public.conf' docs/gateway.md && ok "gateway doc mentions proxy-public.conf" || fail "gateway doc mentions proxy-public.conf"
+grep -qF 'X-Forwarded-User $ai4work_user' docs/gateway.md && ok "gateway doc: own proxy_set_header keeps the identity headers" || fail "gateway doc: own proxy_set_header keeps the identity headers"
+
 finish
