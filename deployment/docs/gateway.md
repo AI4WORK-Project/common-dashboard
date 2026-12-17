@@ -81,6 +81,16 @@ Then point two DNS names at your cluster's Ingress: `ai4work.example.org` and
 `*.ai4work.example.org`. The gateway's own routes do the rest; you don't need an Ingress
 per component.
 
+**This publishes every component at once.** Most components, the semantic bus admin API
+and the RabbitMQ management page have no login of their own. Enable the Ingress only on
+a network you trust, or behind your own authentication and TLS.
+
+The Ingress must allow what the gateway allows: uploads up to 50 MB and requests of up
+to 20 minutes. The chart sets this for ingress-nginx
+(`nginx.ingress.kubernetes.io/proxy-body-size: 50m`, `proxy-read-timeout` and
+`proxy-send-timeout` `"1200"`). For another Ingress controller, set its equivalents in
+`gateway.ingress.annotations`.
+
 ## Adding your own component
 
 You can put your own web-facing services behind the gateway, next to the AI4Work
@@ -104,8 +114,9 @@ Line by line:
 - `server_name` is the address: `my-planner.${BASE_DOMAIN}` becomes
   `my-planner.localhost`, or `my-planner.ai4work.example.org`. Pick a prefix no other
   route uses.
-- `set $upstream` is where your service answers. This is the only line that differs
-  between Compose and Kubernetes (see below).
+- `set $upstream` is where your service answers: scheme, name and port, no path
+  (`http://my-planner:8000`, not `http://my-planner:8000/app`). This is the only line
+  that differs between Compose and Kubernetes (see below).
 - `include /etc/nginx/ai4work/proxy.conf;` adds what every route needs: forwarded
   headers, uploads up to 50 MB, requests of up to 20 minutes, WebSockets, and the
   "not deployed" page when your service is down.
@@ -155,8 +166,12 @@ passwords or tokens in a route file.
 
    and run `helm upgrade` as usual. The files are mounted at
    `/etc/nginx/templates/site-routes`, where Compose mounts them too.
-4. After changing the ConfigMap later, apply it:
-   `kubectl -n ai4work rollout restart deploy/ai4work-gateway`.
+4. To change your routes later, update the ConfigMap and restart the gateway:
+
+   ```bash
+   kubectl -n ai4work create configmap ai4work-site-routes --from-file=config/gateway/routes/ --dry-run=client -o yaml | kubectl -n ai4work apply -f -
+   kubectl -n ai4work rollout restart deploy/ai4work-gateway
+   ```
 
 If your cluster enforces NetworkPolicies, allow traffic from the gateway's pods
 (`app.kubernetes.io/name: gateway`) to your service.
@@ -164,7 +179,9 @@ If your cluster enforces NetworkPolicies, allow traffic from the gateway's pods
 ### Special cases
 
 You can add `location` blocks above the `include` line for one path that needs
-different settings. For example, to accept uploads up to 500 MB on `/upload`:
+different settings. They get the same forwarded headers and timeouts as the rest of the
+route. Don't add a `location /`: the include line already has one, and nginx refuses a
+duplicate. For example, to accept uploads up to 500 MB on `/upload`:
 
 ```nginx
     location /upload {

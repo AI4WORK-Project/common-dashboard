@@ -13,6 +13,12 @@ map $http_upgrade $connection_upgrade {
     ''      close;
 }
 
+# The scheme people use: from an Ingress or proxy in front, else the gateway's own.
+map $http_x_forwarded_proto $ai4work_proto {
+    default $http_x_forwarded_proto;
+    ''      $scheme;
+}
+
 # The landing page, at ${BASE_DOMAIN} and at any address no route claims.
 server {
     listen 80 default_server;

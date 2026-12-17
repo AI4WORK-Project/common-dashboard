@@ -126,3 +126,9 @@ gateway:
     enabled: false
     className: ""
     tlsSecret: ""   # a TLS Secret covering <baseDomain> and *.<baseDomain>
+    # The Ingress must allow what the gateway allows (50 MB uploads, 20-minute requests).
+    # These are for ingress-nginx; other controllers ignore them (docs/gateway.md).
+    annotations:
+      nginx.ingress.kubernetes.io/proxy-body-size: 50m
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "1200"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "1200"

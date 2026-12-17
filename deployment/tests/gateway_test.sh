@@ -35,16 +35,35 @@ start() { # start the gateway; true once it answers
   for _ in $(seq 1 30); do [ "$(get localhost)" = 200 ] && return 0; sleep 1; done
   return 1
 }
-fake_app() {
+fake_app() { # a stand-in component that echoes what the gateway sends it
   docker rm -f gw-test-fake-app >/dev/null 2>&1
-  # stock nginx refuses bodies over 1 MB itself; the stand-in must not, so the upload test checks the gateway
-  docker run -d --name gw-test-fake-app --network "$NET" --network-alias fake-app "$IMG" \
-    sh -c "echo 'client_max_body_size 100m;' > /etc/nginx/conf.d/body.conf && exec nginx -g 'daemon off;'" >/dev/null
+  cat > "$TMP/fake.conf" <<'EOF'
+server {
+    listen 80;
+    client_max_body_size 100m;  # stock nginx refuses over 1 MB itself; the upload test must check the gateway
+    location ~ /headers$ { return 200 "host=$http_host xfh=$http_x_forwarded_host proto=$http_x_forwarded_proto"; }
+    location = /redir { return 301 /target; }
+    location / { root /usr/share/nginx/html; }
+}
+EOF
+  docker run -d --name gw-test-fake-app --network "$NET" --network-alias fake-app \
+    -v "$TMP/fake.conf:/etc/nginx/conf.d/default.conf:ro" "$IMG" >/dev/null
 }
 ip_of() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"; }
 
 # --- Run 1: a working site route next to the built-in ones (no component deployed)
 routes; route fake-app.conf.template "Fake app" fake-app "http://fake-app:80"
+# a site route with its own location, as docs/gateway.md shows under "Special cases"
+cat > "$TMP/gateway/routes/fake-extra.conf.template" <<'EOF'
+# title: Fake app with an extra location
+server {
+    listen 80;
+    server_name fake-extra.${BASE_DOMAIN};
+    set $upstream http://fake-app:80;
+    location /upload { client_max_body_size 500m; proxy_pass $upstream; }
+    include /etc/nginx/ai4work/proxy.conf;
+}
+EOF
 start && ok "gateway starts with no component deployed" || fail "gateway starts with no component deployed" "$(dc "" logs gateway 2>&1 | tail -3)"
 fake_app
 
@@ -56,6 +75,17 @@ c="$(get nope.localhost)"
 
 c=""; for _ in $(seq 1 15); do c="$(get fake-app.localhost)"; [ "$c" = 200 ] && break; sleep 1; done
 [ "$c" = 200 ] && [[ "$(body)" == *"Welcome to nginx"* ]] && ok "site route reaches its component" || fail "site route reaches its component" "code=$c $(body | head -c 200)"
+
+c="$(get fake-app.localhost:$GATEWAY_PORT /headers)"
+[[ "$(body)" == "host=fake-app.localhost:$GATEWAY_PORT xfh=fake-app.localhost:$GATEWAY_PORT proto=http" ]] \
+  && ok "component sees the address with its port" || fail "component sees the address with its port" "$(body)"
+loc="$(curl -s -o /dev/null -w '%{redirect_url}' -H "Host: fake-app.localhost:$GATEWAY_PORT" "http://127.0.0.1:$GATEWAY_PORT/redir")"
+[ "$loc" = "http://fake-app.localhost:$GATEWAY_PORT/target" ] && ok "redirects keep the gateway's port" || fail "redirects keep the gateway's port" "got $loc"
+c="$(curl -s -o "$TMP/body" -w '%{http_code}' -H "Host: fake-app.localhost:$GATEWAY_PORT" -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$GATEWAY_PORT/headers")"
+[[ "$(body)" == *"proto=https"* ]] && ok "scheme from an Ingress in front is kept" || fail "scheme from an Ingress in front is kept" "$(body)"
+c="$(get fake-extra.localhost:$GATEWAY_PORT /upload/headers)"
+[[ "$(body)" == "host=fake-extra.localhost:$GATEWAY_PORT xfh=fake-extra.localhost:$GATEWAY_PORT proto=http" ]] \
+  && ok "a route's own location keeps the proxy settings" || fail "a route's own location keeps the proxy settings" "$(body)"
 
 c="$(get sws.localhost)"
 [ "$c" = 503 ] && [[ "$(body)" == *"is not deployed or not running"* ]] \

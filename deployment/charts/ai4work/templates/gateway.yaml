@@ -105,6 +105,9 @@ kind: Ingress
 metadata:
   name: {{ $name }}
   labels: {{- include "ai4work.labels" . | nindent 4 }}
+  {{- with $g.ingress.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
 spec:
   {{- with $g.ingress.className }}
   ingressClassName: {{ . }}

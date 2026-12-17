@@ -94,6 +94,10 @@ assert_has "Ingress covers the domain" "$ing" 'host: "example.org"'
 assert_has "Ingress covers its subdomains" "$ing" 'host: "*.example.org"'
 assert_has "Ingress uses the TLS secret" "$ing" "secretName: t"
 assert_has "BASE_DOMAIN follows gateway.baseDomain" "$ing" 'value: "example.org"'
+assert_has "Ingress allows 50 MB uploads (ingress-nginx)" "$ing" 'nginx.ingress.kubernetes.io/proxy-body-size: 50m'
+assert_has "Ingress allows 20-minute requests (ingress-nginx)" "$ing" 'nginx.ingress.kubernetes.io/proxy-read-timeout: "1200"'
+ann="$(render --set gateway.ingress.enabled=true --set gateway.baseDomain=example.org --set gateway.ingress.annotations.my-controller/limit=big)"
+assert_has "Ingress annotations can be set" "$ann" 'my-controller/limit: big'
 site="$(render --set gateway.siteRoutesConfigMap=my-routes)"
 assert_has "site routes ConfigMap used when given" "$site" "name: my-routes"
 assert_has "site routes mounted where Compose mounts them" "$site" "mountPath: /etc/nginx/templates/site-routes"

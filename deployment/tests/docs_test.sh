@@ -53,7 +53,8 @@ grep -q "ai4work-rabbitmq" docs/kubernetes.md && ok "K8s docs name the RabbitMQ 
 grep -q 'gitlab\\.unparallel' tests/guard_test.sh && fail "guard does not spell out an internal host" || ok "guard does not spell out an internal host"
 # 4. gateway: documented, and the route template in the docs matches the real route files
 grep -q '](docs/gateway.md)' README.md && ok "README links docs/gateway.md" || fail "README links docs/gateway.md"
-for s in siteRoutesConfigMap site-routes svc.cluster.local 'include /etc/nginx/ai4work/proxy.conf;' ai4work_default; do
+for s in siteRoutesConfigMap site-routes svc.cluster.local 'include /etc/nginx/ai4work/proxy.conf;' ai4work_default \
+         'have no login' '--dry-run=client -o yaml | kubectl -n ai4work apply -f -' 'no path' 'location /' 'proxy-body-size'; do
   grep -qF -- "$s" docs/gateway.md 2>/dev/null && ok "gateway doc mentions $s" || fail "gateway doc mentions $s"
 done
 same="$(python3 - <<'PY'
