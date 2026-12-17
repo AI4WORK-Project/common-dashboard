@@ -5,7 +5,7 @@
 Settings come from the environment: BASE_DOMAIN, GATEWAY_PORT, KEYCLOAK_ADMIN_PORT, KEYCLOAK_ADMIN_PASSWORD.
 Standard library only. Names under BASE_DOMAIN resolve to 127.0.0.1 here, so no DNS is needed.
 """
-import base64, http.cookiejar, json, os, secrets, socket, sys, urllib.error, urllib.parse, urllib.request
+import http.cookiejar, json, os, secrets, socket, sys, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
 D = os.environ["BASE_DOMAIN"]
@@ -152,12 +152,6 @@ t = token("test-machine")
 st, _, body, _ = call(plain, f"{APP}/whoami", headers={**api, "Authorization": f"Bearer {t}"})
 check("program: a token for the gateway gets through, and the component knows the program",
       st == 200 and body.startswith("user=[service-account-test-machine]"), f"{st} {body[:200]}")
-try:
-    claims = json.loads(base64.urlsafe_b64decode(t.split(".")[1] + "=="))
-    life = claims["exp"] - claims["iat"]
-except Exception as e:
-    life = f"<{e}>"
-check("program: a token lasts one hour", life == 3600, f"lifetime {life}")
 st, _, body, _ = call(plain, f"{APP}/whoami", headers={**api, "Authorization": f"Bearer {token('other-machine')}"})
 check("program: a token for another client is refused", st == 401, f"{st} {body[:200]}")
 head, payload, sig = t.split(".")

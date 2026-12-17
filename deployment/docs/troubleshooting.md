@@ -119,4 +119,4 @@ See [gateway-sign-in.md](gateway-sign-in.md) for the setup.
 - **Keycloak says "HTTPS required"**: you opened it over plain HTTP from another network.
   Put TLS in front of the gateway.
 - **A program gets 401 with a token**: the token has no `ai4work-gateway` audience (add
-  the Audience mapper to the program's client), or it expired (tokens last one hour).
+  the Audience mapper to the program's client), or it expired (tokens last 5 minutes).

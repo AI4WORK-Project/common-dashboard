@@ -223,11 +223,7 @@ TOKEN="$(curl -s -d grant_type=client_credentials -d client_id=my-system -d clie
 curl -H "Authorization: Bearer $TOKEN" https://sws.ai4work.example.org/
 ```
 
-A token lasts one hour (the bundled realm's setting). Reuse it until then; when a call
-gets `401`, fetch a new one. To change how long tokens last, in the admin console: for
-every program, realm **ai4work → Realm settings → Tokens → Access Token Lifespan**; for
-one program, its client's **Advanced** tab, **Access Token Lifespan**. A longer lifetime
-means a leaked token, or a program you disable, keeps working longer.
+Tokens last 5 minutes by default. When a call gets `401`, fetch a new token.
 
 ## What components receive
 
@@ -279,9 +275,9 @@ straight back in.
 
 - A session lasts one hour. After that the browser goes back through Keycloak, which
   signs the person in again without asking while their Keycloak session is alive. So a
-  user you disable or sign out in Keycloak keeps access for up to an hour. Likewise, a
-  program's token keeps working until it expires (one hour), even if you disable the
-  program's client.
+  user you disable or sign out in Keycloak keeps access for up to an hour. A program's
+  token is checked on every request and stops working when it expires (5 minutes by
+  default).
 
 - Everyone who signs in can open every protected component. Limiting a component to a
   group is not available yet.
