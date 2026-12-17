@@ -64,6 +64,7 @@ LTA-SHARP, LTA-ARCH), set `<X>_TAG=local` and `<X>_REF=main`, or the commit you 
 | `context-awareness` | context-awareness | Maven with Jib, which writes the image as a file that is then loaded into Docker. Needs the GitHub Packages login above |
 | `lta-sharp` | lta-sharp | Compiles the PRISM model checker: the longest build. **Build it on an amd64 (x86-64) machine**: its Dockerfile only supports amd64, and under emulation on Apple Silicon its compile step fails |
 | `lta-arch` | lta-arch | Its Dockerfile. Built for amd64: its planner dependency has no Linux ARM version. Slow on Apple Silicon (emulation) |
+| `periscope` | `periscope/` in this repository | Its Dockerfile, nothing downloaded. Kubernetes only: push the image to a registry your cluster can pull from ([kubernetes.md](kubernetes.md#periscope)). Tag from `PERISCOPE_TAG`, default `local` |
 | `what-if-tool` | what_if_tool | Two images, each starting from its folder's Dockerfile: the web app is then built into static files served by nginx, and the backend gets the database schema and start step. Both additions are in `components/what-if-tool/`. Prefix `WHATIF`; the repository's git tags are `1.0`, `1.1`, … |
 
 ## Building on one machine, running on another

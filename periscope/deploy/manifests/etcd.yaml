@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+id: etcd
+name: etcd
+description: Distributed key-value store
+match:
+  image: ["etcd", "quay.io/coreos/etcd"]
+  ports: [2379]
+companions:
+  - id: admin-ui
+    name: etcd UI
+    description: Browser UI for etcd keys
+    kind: admin-ui
+    image: ghcr.io/radon-h/etcd-ui:0.1.3
+    port: 8080
+    pathMode: strip
+    targetHostEnv: ETCD_ENDPOINTS
+    probePath: /

@@ -6,7 +6,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 rc=0
 # Copyright notices of vendored MIT code (SPDX-FileCopyrightText) must be kept and are allowed.
-hits="$(git grep -nIiE --untracked 'unparallel|registry\.gitlab|token=[A-Za-z0-9_-]{8,}|password=[^$&{"<\\[:space:]]' -- . ':!tests/' | grep -v 'SPDX-FileCopyrightText:')"
+# Periscope's code (../periscope) is checked too, with the internal names it once contained.
+hits="$(git grep -nIiE --untracked 'unparallel|registry\.gitlab|iot-catalogue|10\.0\.200\.|token=[A-Za-z0-9_-]{8,}|password=[^$&{"<\\[:space:]]' -- . ../periscope ':!tests/' | grep -v 'SPDX-FileCopyrightText:')"
 if [ -n "$hits" ]; then
   echo "$hits"; echo "FAIL - internal reference or literal secret found (lines above)"; rc=1
 else echo "ok   - no internal references or literal secrets"; fi

@@ -4,9 +4,9 @@ name: deployment
 on:
   push:
     branches: [main]
-    paths: ["deployment/**", ".github/workflows/deployment.yml"]
+    paths: ["deployment/**", "periscope/**", ".github/workflows/deployment.yml"]
   pull_request:
-    paths: ["deployment/**", ".github/workflows/deployment.yml"]
+    paths: ["deployment/**", "periscope/**", ".github/workflows/deployment.yml"]
 
 permissions:
   contents: read
@@ -60,3 +60,17 @@ jobs:
         run: bash tests/smoke_test.sh
       - name: Gateway (routing, not-deployed page, route-file errors)
         run: bash tests/gateway_test.sh
+
+  periscope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: periscope/server/go.mod
+          cache-dependency-path: periscope/server/go.sum
+      - name: Go vet and tests
+        working-directory: periscope/server
+        run: go vet ./... && go test ./...
+      - name: Image builds (Go server and web app)
+        run: bash scripts/build-images.sh periscope

@@ -27,6 +27,10 @@ for c in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch; do
     && ok "$c: builds the image Compose uses ($img)" || fail "$c: builds the image Compose uses" "built [$img]"
 done
 
+out="$(dry periscope)"
+has "periscope: built from this repository's periscope folder" "$out" "docker build -t ghcr.io/ai4work-project/periscope:local ../periscope"
+lacks "periscope: nothing fetched" "$out" "git -C"
+
 for c in lta-sharp lta-arch; do
   has "$c: built as amd64 (its dependencies are amd64-only)" "$(dry "$c")" "--platform linux/amd64"
 done

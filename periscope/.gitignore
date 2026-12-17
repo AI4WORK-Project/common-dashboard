@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+# Go
+server/periscope-server
+server/bin/
+*.test
+
+# Node
+shell/node_modules/
+shell/dist/
+shell/tsconfig.tsbuildinfo
+npm-debug.log*
+
+# Editors / OS
+.DS_Store
+*.swp
+
+# Local config with real values (example.yaml is committed; real ones are not)
+config/*.local.yaml
+
+# uploaded kubeconfigs (credentials!)
+server/data/
+data/
+
+# local build artifact (go build -o server/server)
+server/server

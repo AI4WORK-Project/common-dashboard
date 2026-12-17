@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+server/data/
+shell/node_modules/
+shell/dist/
+.git/
+docs/
+*.md
+deploy/

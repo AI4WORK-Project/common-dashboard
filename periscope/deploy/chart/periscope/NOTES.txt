@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
+# SPDX-License-Identifier: MIT
+Periscope deployed.
+
+  URL:      {{- if .Values.ingress.enabled }} http{{- if .Values.ingress.tls.enabled }}s{{- end }}://{{ .Values.ingress.host }}{{- else }} port-forward the service{{- end }}
+  Keycloak: {{- if .Values.keycloak.enabled }} {{ .Values.keycloak.host }} (realm periscope{{- if .Values.keycloak.seedDemoUsers }}; demo users demo/admin/viewer, password change at first login{{- end }}){{- else }} external{{- end }}
+
+Important:
+  - The Keycloak realm is imported on FIRST install only (ignore-existing).
+    Changing redirect URIs / users afterwards = Keycloak console surgery.
+  - Uploaded kubeconfigs persist in the periscope-data PVC.
+  - Keycloak admin console: not on the Ingress; use kubectl port-forward.
