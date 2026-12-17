@@ -38,7 +38,8 @@ imagePullSecret: ""
 auth:
   issuer: http://keycloak.127.0.0.1.nip.io/realms/periscope
   clientID: shell
-  clientSecret: change-me-in-production
+  # Required, no default: a long random string, e.g. from `openssl rand -hex 32`.
+  clientSecret: ""
   adminGroup: role:admin
   # Existing Keycloak? set enabled: false and point issuer at it.
   # (Note: the realm below is imported on first install only.)
@@ -90,10 +91,15 @@ keycloak:
   ingressHost: ""
   image: quay.io/keycloak/keycloak:26.3
   adminUser: admin
-  adminPassword: change-me-too
+  # Required, no default. Kept in a Secret. The admin console (/admin) is not on the
+  # Ingress: reach it with `kubectl port-forward svc/<release>-periscope-keycloak 8080:80`.
+  adminPassword: ""
+  # Demo logins demo/admin/viewer (passwords = user names, to be changed at first
+  # login). Only for a local test cluster: never on a shared or public one.
+  seedDemoUsers: false
   postgres:
     image: postgres:17-alpine
     database: keycloak
     username: keycloak
-    password: change-me-keycloak
+    password: ""   # required, no default
     storage: 2Gi

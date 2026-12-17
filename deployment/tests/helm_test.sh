@@ -106,9 +106,29 @@ off="$(render --set gateway.enabled=false)"
 
 # Periscope's own chart, from ../periscope, with the tool manifests the docs pass
 P=../periscope/deploy/chart/periscope
-out="$(helm lint "$P" 2>&1)" && ok "periscope chart: helm lint" || fail "periscope chart: helm lint" "$(tail -3 <<<"$out")"
-pr="$(helm template periscope "$P" -n periscope --set-file toolManifests.mongodb=../periscope/deploy/manifests/mongodb.yaml 2>&1)"
+# The chart ships no usable secrets: the deployer gives them (here: test values)
+PS=(--set auth.clientSecret=t-client --set keycloak.adminPassword=t-admin --set keycloak.postgres.password=t-db)
+out="$(helm lint "$P" "${PS[@]}" 2>&1)" && ok "periscope chart: helm lint" || fail "periscope chart: helm lint" "$(tail -3 <<<"$out")"
+pr="$(helm template periscope "$P" -n periscope "${PS[@]}" --set-file toolManifests.mongodb=../periscope/deploy/manifests/mongodb.yaml 2>&1)"
 assert_has "periscope chart renders the server" "$pr" "kind: Deployment"
 assert_has "periscope chart carries the given tool manifest" "$pr" "mongodb"
+
+# Security defaults of the Periscope chart
+for v in auth.clientSecret keycloak.adminPassword keycloak.postgres.password; do
+  args=(); for a in "${PS[@]}"; do [[ "$a" == --set || "$a" == "$v="* ]] || args+=(--set "$a"); done
+  out="$(helm template periscope "$P" "${args[@]}" 2>&1)" && fail "periscope: refuses to render without $v" "rendered" \
+    || assert_has "periscope: refuses to render without $v" "$out" "$v"
+done
+[[ "$pr" != *'"username": "admin"'* && "$pr" != *'"value": "demo"'* ]] && ok "periscope: no demo logins by default" || fail "periscope: no demo logins by default"
+demo="$(helm template periscope "$P" "${PS[@]}" --set keycloak.seedDemoUsers=true 2>&1)"
+assert_has "periscope: demo logins only on request" "$demo" '"username": "demo"'
+[[ "$demo" != *'"temporary": false'* ]] && ok "periscope: demo passwords must be changed at first login" || fail "periscope: demo passwords must be changed at first login"
+[[ "$pr" != *"start-dev"* ]] && ok "periscope: Keycloak runs in production mode" || fail "periscope: Keycloak runs in production mode"
+kcenv="$(grep -A2 'name: KEYCLOAK_ADMIN_PASSWORD' <<<"$pr")"
+[[ "$kcenv" == *"secretKeyRef"* && "$pr" != *"value: \"t-admin\""* ]] && ok "periscope: Keycloak admin password comes from a Secret" || fail "periscope: Keycloak admin password comes from a Secret" "$kcenv"
+kcing="$(perl -0777 -ne 'print grep { /kind: Ingress/ && /name: \S+-keycloak\n/ } split /^---$/m' <<<"$pr")"
+[[ "$kcing" == *"path: /realms"* && "$kcing" != *"path: /admin"* && "$kcing" != *"path: /"$'\n'* ]] && ok "periscope: Keycloak admin console not on the Ingress" || fail "periscope: Keycloak admin console not on the Ingress" "$kcing"
+role="$(awk '/kind: ClusterRole$/,/^---/' <<<"$pr")"
+[[ -n "$role" && "$role" != *secrets* && "$role" != *configmaps* ]] && ok "periscope: no cluster-wide Secret or ConfigMap access" || fail "periscope: no cluster-wide Secret or ConfigMap access"
 
 finish

@@ -97,7 +97,7 @@ data:
           "enabled": true,
           "protocol": "openid-connect",
           "publicClient": false,
-          "secret": {{ .Values.auth.clientSecret | quote }},
+          "secret": {{ required "set auth.clientSecret (a long random string)" .Values.auth.clientSecret | quote }},
           "standardFlowEnabled": true,
           "directAccessGrantsEnabled": false,
           "redirectUris": [
@@ -156,24 +156,25 @@ data:
       "groups": [
         { "name": "role:admin", "path": "/role:admin" },
         { "name": "team:demo", "path": "/team:demo" }
-      ],
+      ]{{- if .Values.keycloak.seedDemoUsers }},
       "users": [
         {
           "username": "demo", "enabled": true, "emailVerified": true, "email": "demo@periscope.example.com",
           "groups": ["/team:demo"],
-          "credentials": [{ "type": "password", "value": "demo", "temporary": false }]
+          "credentials": [{ "type": "password", "value": "demo", "temporary": true }]
         },
         {
           "username": "admin", "enabled": true, "emailVerified": true, "email": "admin@periscope.example.com",
           "groups": ["/role:admin"],
-          "credentials": [{ "type": "password", "value": "admin", "temporary": false }]
+          "credentials": [{ "type": "password", "value": "admin", "temporary": true }]
         },
         {
           "username": "viewer", "enabled": true, "emailVerified": true, "email": "viewer@periscope.example.com",
           "groups": ["/team:demo"],
-          "credentials": [{ "type": "password", "value": "viewer", "temporary": false }]
+          "credentials": [{ "type": "password", "value": "viewer", "temporary": true }]
         }
       ]
+      {{- end }}
     }
 ---
 apiVersion: apps/v1
@@ -198,7 +199,9 @@ spec:
         - name: keycloak
           image: {{ .Values.keycloak.image | quote }}
           args:
-            - start-dev
+            # production mode; plain HTTP inside the cluster, TLS ends at the Ingress
+            - start
+            - --http-enabled=true
             - --import-realm
             - --hostname={{ .Values.keycloak.scheme | default "http" }}://{{ .Values.keycloak.host }}
             - --hostname-strict=false
@@ -217,7 +220,7 @@ spec:
             - name: KEYCLOAK_ADMIN
               value: {{ .Values.keycloak.adminUser | quote }}
             - name: KEYCLOAK_ADMIN_PASSWORD
-              value: {{ .Values.keycloak.adminPassword | quote }}
+              valueFrom: { secretKeyRef: { name: {{ include "periscope.fullname" . }}-keycloak-admin, key: password } }
           ports: [{ name: http, containerPort: 8080 }]
           volumeMounts:
             - name: realm-import

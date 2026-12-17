@@ -31,10 +31,9 @@ rules:
   - apiGroups: ["apps"]
     resources: ["statefulsets"]
     verbs: ["get", "list", "watch"]
-  # ConfigMaps/Secrets - required for credential discovery
-  - apiGroups: [""]
-    resources: ["configmaps", "secrets"]
-    verbs: ["get", "list", "watch"]
+  # No Secrets or ConfigMaps cluster-wide: tool credentials reach the tool pods as
+  # secretKeyRef only, and the platform namespace has its own Role
+  # (deploy/rbac-periscope-tools.yaml).
   # NetworkPolicies - optional, for tool connectivity checks
   - apiGroups: ["networking.k8s.io"]
     resources: ["networkpolicies"]

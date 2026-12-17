@@ -212,16 +212,18 @@ helm upgrade --install periscope deploy/chart/periscope \
 # ipAllowList middleware: --set ingress.traefikMiddleware=<namespace>-<name>@kubernetescrd
 #
 # Exposure checklist (complete ALL before any shared or public use):
-#   1. Realm passwords: demo/admin/viewer + the Keycloak admin password —
-#      change in the Keycloak console (realm import is first-install only).
-#   2. auth.clientSecret / keycloak.postgres.password: never leave
-#      'change-me-*' on an Internet-facing deployment.
+#   1. auth.clientSecret, keycloak.adminPassword, keycloak.postgres.password
+#      have no defaults: the chart refuses to install without them. Use long
+#      random values (openssl rand -hex 32), kept outside git.
+#   2. Leave keycloak.seedDemoUsers off: it creates demo/admin/viewer logins
+#      for local test clusters. Create real users in the Keycloak admin
+#      console, which is not on the Ingress:
+#        kubectl -n periscope port-forward svc/periscope-periscope-keycloak 8080:80
 #   3. The login redirect leaves the app host — Keycloak
 #      (keycloak.host) must be reachable by your users over
 #      https with a valid cert, or nobody can sign in.
 #   4. Posture reminder: no grants/roles yet (ledger 3) — any authenticated
-#      realm user can act with whatever their identity allows. Weak demo
-#      passwords = open door.
+#      realm user can act with whatever their identity allows.
 
 ```
 
@@ -282,13 +284,19 @@ k3d cluster create periscope-dev -p "80:80@loadbalancer"
 kubectl apply -f deploy/demo/mongodb.yaml -n periscope-demo
 kubectl apply -f deploy/demo/postgres.yaml -n periscope-demo
 
-# platform (chart, local image)
+# platform (chart, local image). Generate the passwords once and keep them for
+# later upgrades: Keycloak's database keeps the password it was first given.
+CLIENT_SECRET="$(openssl rand -hex 32)"; KC_ADMIN_PW="$(openssl rand -hex 16)"; KC_DB_PW="$(openssl rand -hex 16)"
 docker build -t periscope:0.1.0 .
 k3d image import periscope:0.1.0 -c periscope-dev
 helm upgrade --install periscope deploy/chart/periscope -n periscope \
   --create-namespace \
   --set image.repository=periscope --set image.tag=0.1.0 \
   --set imagePullSecret="" \
+  --set auth.clientSecret="$CLIENT_SECRET" \
+  --set keycloak.adminPassword="$KC_ADMIN_PW" \
+  --set keycloak.postgres.password="$KC_DB_PW" \
+  --set keycloak.seedDemoUsers=true \
   --set auth.issuer=http://keycloak.127.0.0.1.nip.io/realms/periscope \
   --set keycloak.host=keycloak.127.0.0.1.nip.io \
   --set ingress.host=periscope.127.0.0.1.nip.io

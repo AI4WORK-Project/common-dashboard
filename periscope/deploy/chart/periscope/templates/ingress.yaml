@@ -49,12 +49,15 @@ spec:
   rules:
     - host: {{ (.Values.keycloak.ingressHost | default .Values.keycloak.host) | quote }}
       http:
+        # Only what sign-in needs; the admin console (/admin) stays inside the cluster.
         paths:
-          - path: /
+          {{- range list "/realms" "/resources" }}
+          - path: {{ . }}
             pathType: Prefix
             backend:
               service:
-                name: {{ include "periscope.fullname" . }}-keycloak
+                name: {{ include "periscope.fullname" $ }}-keycloak
                 port: { number: 80 }
+          {{- end }}
 {{- end }}
 {{- end }}

@@ -24,7 +24,7 @@ stringData:
       {{- end }}
       issuerInternal: {{ (printf "http://%s-keycloak.%s.svc:80/realms/periscope" (include "periscope.fullname" .) .Release.Namespace) | quote }}
       clientID: {{ .Values.auth.clientID | quote }}
-      clientSecret: {{ .Values.auth.clientSecret | quote }}
+      clientSecret: {{ required "set auth.clientSecret (a long random string)" .Values.auth.clientSecret | quote }}
       adminGroup: {{ .Values.auth.adminGroup | quote }}
     namespaces:
 {{- range .Values.namespaces }}
