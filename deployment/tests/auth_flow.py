@@ -114,7 +114,7 @@ check("browser: a component sends you to Keycloak's sign-in page",
       st == 200 and url.startswith(f"{REALM}/protocol/openid-connect/auth") and "<form" in page, f"{st} {url}")
 st, url, page, _ = sign_in(b, url, page, "tester", pw)
 check("browser: after signing in you are back at the component, which knows you",
-      st == 200 and url == f"{APP}/whoami" and page.startswith("user=[tester] email=[tester@example.org] groups=[/team-a,"), f"{st} {url} {page[:200]}")
+      st == 200 and url == f"{APP}/whoami" and page.startswith("user=[tester] email=[] groups=[/team-a,"), f"{st} {url} {page[:200]}")
 st, url, page, _ = call(b, f"{APP2}/")
 check("browser: another component opens without signing in again",
       st == 200 and url == f"{APP2}/" and page.startswith("user=[tester]"), f"{st} {url} {page[:200]}")

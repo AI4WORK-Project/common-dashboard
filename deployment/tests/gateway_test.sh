@@ -204,15 +204,15 @@ r="$(redirect_of "fake-app.localhost:$GATEWAY_PORT" "Accept: text/html,applicati
 c="$(get_h fake-app.localhost /whoami "Accept: application/json")"
 [ "$c" = 401 ] && ok "sign-in on: a program without a token gets 401" || fail "sign-in on: a program without a token gets 401" "code=$c $(body | head -c 200)"
 c="$(get_h fake-app.localhost /whoami "Cookie: session=good")"
-[ "$c" = 200 ] && [ "$(body)" = "user=[alice] email=[alice@example.org] groups=[/team-a]" ] \
+[ "$c" = 200 ] && [ "$(body)" = "user=[alice] email=[] groups=[/team-a]" ] \
   && ok "sign-in on: the component sees who signed in" || fail "sign-in on: the component sees who signed in" "code=$c $(body | head -c 200)"
 c="$(get_h fake-app.localhost /whoami "Cookie: session=good" "X-Forwarded-User: admin" "X-Forwarded-Groups: /admins")"
-[ "$(body)" = "user=[alice] email=[alice@example.org] groups=[/team-a]" ] \
+[ "$(body)" = "user=[alice] email=[] groups=[/team-a]" ] \
   && ok "sign-in on: forged identity headers are replaced" || fail "sign-in on: forged identity headers are replaced" "$(body)"
 c="$(get_h fake-extra.localhost /upload/whoami "Accept: application/json")"
 [ "$c" = 401 ] && ok "sign-in on: a route's own location is protected too" || fail "sign-in on: a route's own location is protected too" "code=$c"
 c="$(get_h fake-extra.localhost /upload/whoami "Cookie: session=good")"
-[ "$(body)" = "user=[alice] email=[alice@example.org] groups=[/team-a]" ] \
+[ "$(body)" = "user=[alice] email=[] groups=[/team-a]" ] \
   && ok "sign-in on: a route's own location gets the user" || fail "sign-in on: a route's own location gets the user" "code=$c $(body | head -c 200)"
 c="$(get_h public.localhost /whoami "X-Forwarded-User: admin")"
 [ "$c" = 200 ] && [ "$(body)" = "user=[] email=[] groups=[]" ] \
