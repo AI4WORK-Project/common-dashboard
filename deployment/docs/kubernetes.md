@@ -141,7 +141,10 @@ In `periscope-values.yaml` (outside this repository):
 - leave `keycloak.seedDemoUsers` off (it creates demo logins for local test clusters).
   Create users in the Keycloak admin console, which is not on the Ingress:
   `kubectl -n periscope port-forward svc/periscope-periscope-keycloak 8080:80`, then
-  open `http://localhost:8080/admin` and sign in as `admin` with `keycloak.adminPassword`;
+  open `http://localhost:8080/admin` and sign in as `admin` with `keycloak.adminPassword`.
+  Pick the realm **periscope**, then **Users → Add user**; on the user's **Credentials**
+  tab, **Set password** with **Temporary** on, so the person chooses their own at first
+  sign-in;
 - the namespaces Periscope may inspect, e.g. `ai4work`.
 
 The full list of settings is in [the chart's `values.yaml`](../../periscope/deploy/chart/periscope/values.yaml).

@@ -48,7 +48,7 @@ out="$(helm lint "$C" -f "$C/values-example.yaml" 2>&1)" && ok "lint with values
 
 # Task 9: semantic bus brings Kafka and the topics job, and talks to the in-chart Kafka
 out="$(render --set semanticBus.enabled=true --set 'kafka.topics={mfg.schedule.output 3}')"
-assert_has "bus Deployment (named after the release by its own chart)" "$out" "image: \"ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline:PENDING\""
+assert_has "bus Deployment (named after the release by its own chart)" "$out" "image: \"ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline:1.0.0\""
 assert_has "Kafka StatefulSet" "$out" "name: ai4work-kafka"
 assert_eq "topics Job" "$(count_kind Job "$out")" 1
 assert_has "bus bootstrap is in-chart Kafka" "$out" 'value: "ai4work-kafka:9092"'
