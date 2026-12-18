@@ -161,7 +161,9 @@ kubectl -n periscope rollout status deployment/periscope-periscope
 curl https://periscope.example.com/healthz   # → 200
 ```
 
-Open the URL, log in (first user: `demo`/`demo` on the bundled realm), upload a kubeconfig.
+The chart creates no users. Create the first one in the Keycloak admin console, as
+described in [Deploying Periscope](../../deployment/docs/kubernetes.md#periscope), then
+open the URL, log in and upload a kubeconfig.
 
 ## UI User Guide
 
@@ -192,6 +194,8 @@ auto-fetched list or type a name (validated server-side via SSAR). Declarations
 are listed in the **Namespaces** panel, grouped by cluster; **Remove** undeclares.
 Identities that can enumerate namespaces skip this step.
 
+![Add Namespace](images/add_namespace.png)
+
 ### The tabs
 
 **Apps** — your applications. Create an app, bind declared namespaces to it;
@@ -201,9 +205,17 @@ Creating an app: **+ Add Application**.
 
 ![Add Application dialog](images/add_app.png)
 
+Empty state:
+
+![No apps created yet](images/no_apps_created.png)
+
+![Application with bound namespaces](images/app_added.png)
+
 **Map** — embedded Headlamp cluster map. The cluster selector offers each
 cluster or **All clusters** (one combined graph). The graph is pre-filtered to
 your declared namespaces; the filter inside the map stays fully interactive.
+
+![Map view](images/mapview.png)
 
 **Tools** — the discovery catalogue, scoped to your declared namespaces: every
 detected workload with matching inspector companions (Mongo Express, Adminer,
@@ -212,6 +224,8 @@ Kibana…). Deploy is always an explicit click; status dots.
 **Diagnostics** — namespace metrics (CPU/memory/pod cards + sparklines from
 your per-user VictoriaMetrics store) and logs (embedded Grafana + per-user
 Loki).
+
+![Diagnostics](images/diagnostics.png)
 
 ### Unbind / undeploy
 

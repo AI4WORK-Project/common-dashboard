@@ -14,11 +14,12 @@ Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yam
 |---|---|---|
 | Sliding Work Sharing | 1.2.0 | started and answered a sliding decision with the bundled sample |
 | Pilot-to-SWS adapter | 1.0.0-pre.1 | configuration checked; image not pullable without access |
-| Semantic message bus | — | no released image yet (`PENDING`) |
+| Semantic message bus | 1.0.0 | released 2026-12-10; end-to-end suite of its repository passed on this version |
 | Context awareness | — | only an unversioned image exists (`PENDING`) |
 | LTA-SHARP | — | no image yet (`PENDING`) |
 | ARCH | — | no image yet (`PENDING`) |
 | What-if tool | — | no image yet (`PENDING`) |
+| Periscope (Kubernetes only) | 0.1.0 | built from source in this repository (`scripts/build-images.sh periscope`) and installed on a local cluster; no published image yet |
 | Kafka | apache/kafka 4.3.2 | started; topics created; login checked |
 | RabbitMQ | 4.2.1-management-alpine | started healthy |
 | Postgres | 18.1 | started healthy |
@@ -27,4 +28,4 @@ Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yam
 
 1. Set its tag in `.env.example` and `charts/ai4work/values.yaml`.
 2. Run the checks in `tests/` and a real start (`tests/smoke_test.sh`).
-3. Update this table and the README status column.
+3. Update this table.
