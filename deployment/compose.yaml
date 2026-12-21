@@ -21,6 +21,8 @@ include:
     project_directory: .
   - path: components/sws-adapter/compose.yaml
     project_directory: .
+  - path: components/sws-bus-bridge/compose.yaml
+    project_directory: .
   - path: components/semantic-bus/compose.yaml
     project_directory: .
   - path: components/context-awareness/compose.yaml

@@ -13,7 +13,7 @@ report. The original topics and their consumers are not touched.
 | | |
 |---|---|
 | Profile | `semantic-bus` (starts `kafka` and `kafka-topics`) |
-| Image | `ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline:<SEMBUS_TAG>` (no release yet) |
+| Image | `ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline:<SEMBUS_TAG>` (the image needs a login, see [images-and-access.md](../images-and-access.md)) |
 | Admin API | http://localhost:8082 (`SEMBUS_ADMIN_PORT`): `/healthz`, `/readyz`, `/artefacts` |
 | Through the gateway | http://semantic-bus.localhost:8088 ([gateway.md](../gateway.md)) |
 | Your files | `CONFIG_DIR/kafka-topics.txt`, optional `CONFIG_DIR/semantic-bus/artefacts/`, see [pilot-configuration.md](../pilot-configuration.md#semantic-bus-semantic-bus-kafka-topicstxt) |
@@ -37,6 +37,19 @@ To accept connections from other machines, set `BIND_ADDRESS=0.0.0.0` and
 `KAFKA_EXTERNAL_HOST` to this machine's name or IP as the other machines see it.
 The connection is **not encrypted** (SASL_PLAINTEXT): do this only on a trusted network
 or VPN. Kafka creates no topics by itself; list them in `kafka-topics.txt`.
+
+## Routes shipped with the bus
+
+| Route | Reads | On by default |
+|---|---|---|
+| `manufacturing-schedule` | `mfg.schedule.output` (the manufacturing scheduler's solution) | yes |
+| `agriculture-box-transport` | `agri.box.requests` (harvest-box transport request; bus 1.1.0 or later) | no |
+
+A route that is off needs no topics. To switch one on, add its topics to `kafka-topics.txt`
+(Kubernetes: `kafka.topics`), then name it in `SEMBUS_ENABLE_ROUTES` (Kubernetes:
+`semanticBus.enableRoutes`). The agriculture route's topics are `agri.box.requests` and
+`agri.box.requests.semantic`; rejected messages go to `semantic.dead-letter`. To pass its
+messages on to SWS, see the [bus-to-SWS bridge](sws-bus-bridge.md).
 
 ## Known limits
 

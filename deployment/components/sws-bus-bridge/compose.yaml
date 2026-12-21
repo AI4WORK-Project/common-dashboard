@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# Bus-to-SWS bridge: hands validated messages from the semantic bus to SWS and publishes its
+# decisions. Needs the semantic-bus profile (Kafka); starts SWS itself.
+services:
+  sws-bus-bridge:
+    image: ghcr.io/ai4work-project/sws-bus-bridge:${SWS_BUS_BRIDGE_TAG}
+    build: components/sws-bus-bridge  # built here when the image is not published yet
+    profiles: [sws-bus-bridge]
+    restart: unless-stopped
+    depends_on: [sws]
+    environment:
+      KAFKA_BOOTSTRAP_SERVER: kafka:9092
+      SWS_URL: http://sws:8080
+      # Empty values keep the bridge's agriculture defaults (docs/components/sws-bus-bridge.md).
+      BRIDGE_INPUT_TOPIC: ${SWS_BUS_BRIDGE_INPUT_TOPIC:-agri.box.requests.semantic}
+      BRIDGE_OUTPUT_TOPIC: ${SWS_BUS_BRIDGE_OUTPUT_TOPIC:-agri.sws.decisions}
+      BRIDGE_KEY: ${SWS_BUS_BRIDGE_KEY:-agri:boxId}
+      BRIDGE_INPUTS: ${SWS_BUS_BRIDGE_INPUTS:-distanceToCentralCollectionPoint=agri:distanceToCollectionPoint,fatigueLevelOfWorker=agri:fatigueLevel,droneBatteryLevel=agri:batteryLevel,isDroneCurrentlyAvailable=agri:isAvailable}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 5s
+      retries: 24
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${SWS_BUS_BRIDGE_PORT}:8080"

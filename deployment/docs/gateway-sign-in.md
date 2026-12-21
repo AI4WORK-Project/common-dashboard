@@ -249,7 +249,7 @@ machine (`BIND_ADDRESS=127.0.0.1`).
   `gateway.auth.publicRoutes` (Kubernetes). The names are the route files':
   `context-awareness`, `healthcare-scheduler`, `keycloak`, `logistics-scheduler`,
   `lta-arch`, `lta-sharp`, `manufacturing-scheduler`, `rabbitmq`, `semantic-bus`, `sws`,
-  `sws-adapter`, `what-if`. An unknown name stops the gateway with
+  `sws-adapter`, `sws-bus-bridge`, `what-if`. An unknown name stops the gateway with
   an error.
 - **Your own routes:** include `proxy-public.conf` instead of `proxy.conf`:
 

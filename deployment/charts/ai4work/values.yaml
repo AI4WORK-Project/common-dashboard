@@ -47,6 +47,7 @@ semanticBus:
   image: {repository: ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline, tag: 1.0.0}
   kafka:
     bootstrapServers: "ai4work-kafka:9092"
+  enableRoutes: ""   # shipped routes to switch on, e.g. agriculture-box-transport (bus 1.1.0 or later); add their topics to kafka.topics
 
 sws:
   enabled: false
@@ -56,6 +57,7 @@ sws:
   # Your SWS scenario files: kubectl create configmap sws-config --from-file=<your sws folder>
   configFrom: {configMap: "", mountPath: /config}
   args: ["--spring.config.location=file:/config/application-default.yml"]
+  readinessProbe: {tcpSocket: {port: http}, periodSeconds: 3, failureThreshold: 40}  # ready once Tomcat listens
 
 swsAdapter:
   enabled: false
@@ -64,6 +66,20 @@ swsAdapter:
   env:
     SWS_URL: "http://{{ .Release.Name }}-sws:8080"
     SPRING_PROFILES_ACTIVE: ""   # required: one of logistics-real-time-adaption, healthcare-shift-replacement, education-course-adjustment, recommendation-review
+
+swsBusBridge:   # Bus-to-SWS bridge: validated messages from the semantic bus -> SWS -> a decisions topic
+  enabled: false
+  image: {repository: ghcr.io/ai4work-project/sws-bus-bridge, tag: "1.0.0"}
+  port: 8080
+  readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5}
+  # Empty BRIDGE_* values keep the agriculture scenario's (docs/components/sws-bus-bridge.md).
+  env:
+    KAFKA_BOOTSTRAP_SERVER: "ai4work-kafka:9092"
+    SWS_URL: "http://{{ .Release.Name }}-sws:8080"
+    BRIDGE_INPUT_TOPIC: agri.box.requests.semantic
+    BRIDGE_OUTPUT_TOPIC: agri.sws.decisions
+    BRIDGE_KEY: "agri:boxId"
+    BRIDGE_INPUTS: "distanceToCentralCollectionPoint=agri:distanceToCollectionPoint,fatigueLevelOfWorker=agri:fatigueLevel,droneBatteryLevel=agri:batteryLevel,isDroneCurrentlyAvailable=agri:isAvailable"
 
 contextAwareness:
   enabled: false
@@ -156,6 +172,7 @@ gateway:
   upstreams:
     SWS_UPSTREAM: "{{ .Release.Name }}-sws.{{ .Release.Namespace }}.svc.cluster.local:8080"
     SWS_ADAPTER_UPSTREAM: "{{ .Release.Name }}-sws-adapter.{{ .Release.Namespace }}.svc.cluster.local:8081"
+    SWS_BUS_BRIDGE_UPSTREAM: "{{ .Release.Name }}-sws-bus-bridge.{{ .Release.Namespace }}.svc.cluster.local:8080"
     SEMBUS_UPSTREAM: "{{ .Release.Name }}.{{ .Release.Namespace }}.svc.cluster.local:8080"   # that chart names its Service after the release
     CONTEXT_AWARENESS_UPSTREAM: "{{ .Release.Name }}-context-awareness.{{ .Release.Namespace }}.svc.cluster.local:8080"
     LTA_SHARP_UPSTREAM: "{{ .Release.Name }}-lta-sharp.{{ .Release.Namespace }}.svc.cluster.local:8001"

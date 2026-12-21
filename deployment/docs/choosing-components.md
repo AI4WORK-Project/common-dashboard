@@ -20,6 +20,7 @@ COMPOSE_PROFILES=sws-adapter,semantic-bus
 |---|---|---|
 | `sws` | — | `SWS_SCENARIO` |
 | `sws-adapter` | `sws` | `SWS_SCENARIO`, `SWS_ADAPTER_PROFILE` |
+| `sws-bus-bridge` | `sws`; add `semantic-bus` | `SWS_SCENARIO`; the `SWS_BUS_BRIDGE_*` settings for a scenario other than agriculture |
 | `semantic-bus` | `kafka`, `kafka-topics` | `KAFKA_EXTERNAL_PASSWORD` if your own systems publish to Kafka |
 | `context-awareness` | `rabbitmq`, `context-awareness-config` | `RABBITMQ_PASSWORD`, `CONTEXT_AWARENESS_TOKEN` |
 | `lta-sharp` | — | (optional) `LTA_SHARP_JAVA_MEM` |
@@ -62,6 +63,8 @@ characters like `& < > " @ :` would break the configuration.
 | `CONFIG_DIR` | `./examples/default` | Folder with your site's configuration, see [pilot-configuration.md](pilot-configuration.md) |
 | `SWS_SCENARIO` | `default` | SWS reads `CONFIG_DIR/sws/application-<SWS_SCENARIO>.yml` |
 | `SWS_ADAPTER_PROFILE` | (empty) | The adapter's scenario: `logistics-real-time-adaption`, `healthcare-shift-replacement`, `education-course-adjustment` or `recommendation-review` |
+| `SEMBUS_ENABLE_ROUTES` | (empty) | Routes shipped with the bus but off, to switch on, comma-separated, e.g. `agriculture-box-transport` (bus 1.1.0 or later). Create their topics first, see [semantic-bus.md](components/semantic-bus.md#routes-shipped-with-the-bus) |
+| `SWS_BUS_BRIDGE_INPUT_TOPIC`, `SWS_BUS_BRIDGE_OUTPUT_TOPIC`, `SWS_BUS_BRIDGE_KEY`, `SWS_BUS_BRIDGE_INPUTS` | (empty = agriculture) | What the bridge reads, writes and asks SWS, see [sws-bus-bridge.md](components/sws-bus-bridge.md#settings) |
 | `SEMBUS_ARTEFACTS_DIR` | `/artefacts` | `/artefacts` = mappings built into the bus image; `/site/artefacts` = your own from `CONFIG_DIR/semantic-bus/artefacts` |
 | `LTA_SHARP_JAVA_MEM` | `8g` | Java heap for PRISM in the LTA-SHARP planner |
 | `LOGISTICS_SCHEDULER_KAFKA_TOPIC`, `MANUFACTURING_SCHEDULER_KAFKA_TOPIC`, `HEALTHCARE_SCHEDULER_KAFKA_TOPIC` | (empty) | Kafka topic the scheduler takes requests from; empty = REST API only. Needs `semantic-bus`, see [the scheduler pages](components/logistics-scheduler.md#requests-through-kafka) |
@@ -87,6 +90,7 @@ characters like `& < > " @ :` would break the configuration.
 | `SWS_TAG` | `1.2.0` |
 | `SWS_ADAPTER_TAG` | `0.1.0` |
 | `SEMBUS_TAG` | `1.0.0` |
+| `SWS_BUS_BRIDGE_TAG` | `1.0.0` |
 | `CONTEXT_AWARENESS_TAG` | `PENDING` |
 | `LTA_SHARP_TAG` | `PENDING` |
 | `LTA_ARCH_TAG` | `PENDING` |
@@ -106,6 +110,7 @@ Change one only if the port is already used on your machine.
 | `GATEWAY_PORT` | 8088 | The [gateway](gateway.md): every component at `<name>.<BASE_DOMAIN>` |
 | `SWS_PORT` | 8080 | SWS |
 | `SWS_ADAPTER_PORT` | 8081 | Adapter |
+| `SWS_BUS_BRIDGE_PORT` | 8006 | Bus-to-SWS bridge |
 | `SEMBUS_ADMIN_PORT` | 8082 | Semantic bus admin API |
 | `LTA_SHARP_PORT` | 8001 | LTA-SHARP |
 | `LTA_ARCH_PORT` | 8002 | ARCH |

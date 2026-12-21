@@ -40,6 +40,21 @@ assert_rendered_contains "sws" '"published": "8080"'
 assert_rendered_contains "sws" '"platform": "linux/amd64"'  # image is amd64-only
 assert_rendered_contains "sws-adapter" '"published": "8081"'
 assert_rendered_contains "sws-adapter" "SWS_ADAPTER_PROFILE must be set in .env"
+# SWS reports healthy only once it listens, so --wait and the gateway see it ready
+assert_rendered_contains "sws" ':1F90 [0-9A-F]+:[0-9A-F]+ 0A '
+
+# Bus-to-SWS bridge: starts SWS, built here until published, agriculture defaults, overridable
+assert_services "sws-bus-bridge" "gateway sws sws-bus-bridge"
+assert_rendered_contains "sws-bus-bridge" '"image": "ghcr.io/ai4work-project/sws-bus-bridge:1.0.0"'
+assert_rendered_contains "sws-bus-bridge" 'components/sws-bus-bridge'
+assert_rendered_contains "sws-bus-bridge" '"published": "8006"'
+assert_rendered_contains "sws-bus-bridge" '"BRIDGE_INPUT_TOPIC": "agri.box.requests.semantic"'
+assert_rendered_contains "sws-bus-bridge" '"BRIDGE_KEY": "agri:boxId"'
+assert_rendered_contains_with "sws-bus-bridge" "SWS_BUS_BRIDGE_INPUT_TOPIC=site.semantic" '"BRIDGE_INPUT_TOPIC": "site.semantic"'
+
+# The bus switches shipped routes on only when told to
+assert_rendered_contains "semantic-bus" '"SEMBUS_ENABLE_ROUTES": ""'
+assert_rendered_contains_with "semantic-bus" "SEMBUS_ENABLE_ROUTES=agriculture-box-transport" '"SEMBUS_ENABLE_ROUTES": "agriculture-box-transport"'
 
 # Task 4: semantic bus waits for its topics
 assert_services "semantic-bus" "gateway kafka kafka-topics semantic-bus"
@@ -88,7 +103,7 @@ n="$(dc what-if-tool config --format json | grep -c '"published"')"  # its own p
 assert_config_ok "sws" "WHATIF_JWT_SECRET="
 
 # Security: every published port listens on localhost unless BIND_ADDRESS opens it
-for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
+for p in sws sws-adapter sws-bus-bridge semantic-bus context-awareness lta-sharp lta-arch what-if-tool logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
   out="$(dc "$p" config --format json)"
   pub="$(grep -c '"published"' <<<"$out")"; loc="$(grep -c '"host_ip": "127.0.0.1"' <<<"$out")"
   [ "$pub" = "$loc" ] && ok "[$p] all $pub published ports on 127.0.0.1" || fail "[$p] all published ports on 127.0.0.1" "published=$pub localhost=$loc"
@@ -127,7 +142,7 @@ gw_env="$(dc "" config --format json 2>&1)"
 for v in $(grep -ho '\${[A-Z0-9_]*_UPSTREAM}' charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | tr -d '${}' | sort -u); do
   [[ "$gw_env" == *"\"$v\": "* ]] && ok "[gateway] $v is set" || fail "[gateway] $v is set"
 done
-[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 12 ] && ok "[gateway] 12 built-in routes" || fail "[gateway] 12 built-in routes"
+[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 13 ] && ok "[gateway] 13 built-in routes" || fail "[gateway] 13 built-in routes"
 grep -q 'proxy_read_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf 2>/dev/null && grep -q 'proxy_send_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf \
   && ok "proxy timeouts are 1200s" || fail "proxy timeouts are 1200s"
 # Gateway sign-in: off unless the deployer switches it on

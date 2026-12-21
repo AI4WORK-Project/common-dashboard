@@ -57,7 +57,8 @@ place **outside** this repository, for example `~/ai4work/my-values.yaml`, and e
 |---|---|---|
 | SWS | `sws` | `sws.configFrom.configMap`, `sws.args` naming your scenario file |
 | Adapter | `swsAdapter` | `swsAdapter.env.SPRING_PROFILES_ACTIVE` |
-| Semantic bus | `semanticBus` | `kafka.topics` |
+| Bus-to-SWS bridge | `swsBusBridge` | `sws` and `semanticBus` on; its topics in `kafka.topics`, see [sws-bus-bridge.md](components/sws-bus-bridge.md#the-agriculture-scenario-end-to-end) |
+| Semantic bus | `semanticBus` | `kafka.topics`; `semanticBus.enableRoutes` for a route that is off by default |
 | Context awareness | `contextAwareness` | `secrets.rabbitmqPassword`, `contextAwareness.configFrom.secret` |
 | LTA-SHARP | `ltaSharp` | a node with 10 GB+ memory (amd64) |
 | ARCH | `ltaArch` | — |

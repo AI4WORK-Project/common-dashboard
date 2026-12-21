@@ -62,6 +62,7 @@ LTA-SHARP, LTA-ARCH), set `<X>_TAG=local` and `<X>_REF=main`, or the commit you 
 |---|---|---|
 | `sws` | sliding-work-sharing | Maven, then its Dockerfile. Built for amd64, like the published image; slow on Apple Silicon (emulation) |
 | `sws-adapter` | pilot-to-sws-adapter | Also builds `sws`, which it needs |
+| `sws-bus-bridge` | `components/sws-bus-bridge` in this repository | Its Dockerfile, nothing downloaded. Compose also builds it by itself when the image is missing. Tag from `SWS_BUS_BRIDGE_TAG` |
 | `semantic-bus` | semantic-message-bus | Its Dockerfile compiles everything |
 | `context-awareness` | context-awareness | Maven with Jib, which writes the image as a file that is then loaded into Docker. Needs the GitHub Packages login above |
 | `lta-sharp` | lta-sharp | Compiles the PRISM model checker: the longest build. **Build it on an amd64 (x86-64) machine**: its Dockerfile only supports amd64, and under emulation on Apple Silicon its compile step fails |

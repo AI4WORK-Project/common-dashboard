@@ -83,6 +83,18 @@ assert_eq "schedulers listen on 5000" "$(grep -c 'containerPort: 5000' <<<"$sch"
 assert_eq "schedulers on amd64 nodes" "$(grep -c 'kubernetes.io/arch: amd64' <<<"$sch")" 3
 ! grep -q KAFKA_BOOTSTRAP_SERVER <<<"$sch" && ok "schedulers: Kafka off by default" || fail "schedulers: Kafka off by default"
 
+# Bus-to-SWS bridge, SWS readiness, bus routes switched on at deployment
+br="$(render --set sws.enabled=true --set sws.configFrom.configMap=c --set swsBusBridge.enabled=true \
+  --set semanticBus.enabled=true --set semanticBus.enableRoutes=agriculture-box-transport --set 'kafka.topics[0]=agri.box.requests 1')"
+assert_has "bridge Service" "$br" "name: ai4work-sws-bus-bridge"
+assert_has "bridge image pinned" "$br" 'image: "ghcr.io/ai4work-project/sws-bus-bridge:1.0.0"'
+assert_has "bridge ready on /health" "$br" "path: /health"
+assert_has "bridge calls this release's SWS" "$br" 'value: "http://ai4work-sws:8080"'
+assert_has "SWS ready once it listens" "$(grep -A1 'tcpSocket:$' <<<"$br")" "port: http"
+assert_has "bus route switched on" "$br" 'value: "agriculture-box-transport"'
+! grep -q SEMBUS_ENABLE_ROUTES <<<"$(render --set semanticBus.enabled=true --set 'kafka.topics[0]=t 1')" \
+  && ok "bus: no routes switched on by default" || fail "bus: no routes switched on by default"
+
 # Gateway: the same files as Compose, on by default, Ingress optional
 gw="$(render)"
 assert_has "gateway on by default" "$gw" "name: ai4work-gateway"

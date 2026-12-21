@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: AI4Work sliding-work-sharing contributors
+# SPDX-License-Identifier: EPL-2.0
+# Sample scenario from the public sliding-work-sharing repo (SWS_SCENARIO=agriculture)
+application-scenario-config:
+  fclRulesFilePath: /config/AgricultureSchedulingSlidingDecisionRules.fcl
+  decisionResultsDescription:
+    droneShouldCarryTheBox: "Let the drone carry the box"
+    letHumanDecide : "Let the worker decide"
+    humanShouldCarryTheBox: "Let the worker carry the box"
+    # Quote is used because YAML parsers can interpret these values as booleans rather than text keys
+    "yes": "Inform the supervisor"
+    "no": "Do not inform the supervisor"

@@ -6,7 +6,7 @@ services:
   sws:
     image: ghcr.io/ai4work-project/sliding-work-sharing:${SWS_TAG}
     platform: linux/amd64  # only amd64 is published; Apple Silicon runs it emulated
-    profiles: [sws, sws-adapter]  # the adapter needs SWS, so selecting it starts SWS too
+    profiles: [sws, sws-adapter, sws-bus-bridge]  # the adapter and the bridge need SWS, so selecting them starts SWS too
     restart: unless-stopped
     volumes:
       - ${CONFIG_DIR}/sws:/config:ro
@@ -22,5 +22,9 @@ services:
           exit 1
         fi
         exec java -jar /app/sliding-work-sharing.jar --spring.config.location=file:/config/application-$${SWS_SCENARIO}.yml
+    healthcheck:  # healthy once port 8080 listens (the image has no curl or wget)
+      test: ["CMD-SHELL", "grep -qE ':1F90 [0-9A-F]+:[0-9A-F]+ 0A ' /proc/net/tcp /proc/net/tcp6"]
+      interval: 3s
+      retries: 40
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${SWS_PORT}:8080"
