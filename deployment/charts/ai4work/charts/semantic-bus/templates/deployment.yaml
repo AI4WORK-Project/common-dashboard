@@ -74,6 +74,10 @@ spec:
               value: {{ .Values.output.jsonldPretty | quote }}
             - name: SEMBUS_MAX_RECORD_BYTES
               value: {{ .Values.output.maxRecordBytes | int64 | quote }}
+          {{- with .Values.enableRoutes }}
+            - name: SEMBUS_ENABLE_ROUTES
+              value: {{ . | quote }}
+          {{- end }}
           {{- if eq .Values.artefacts.source "configMap" }}
             - name: SEMBUS_ARTEFACTS_DIR
               value: /artefacts-mounted

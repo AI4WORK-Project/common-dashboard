@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: AI4Work sliding-work-sharing contributors
+// SPDX-License-Identifier: EPL-2.0
+
+FUNCTION_BLOCK agricultureSchedulingSlidingDecisionRules
+
+VAR_INPUT				// Define input variables
+	distanceToCentralCollectionPoint : REAL;
+	fatigueLevelOfWorker : REAL;
+	isDroneCurrentlyAvailable : REAL;
+	droneBatteryLevel : REAL;
+END_VAR
+
+VAR_OUTPUT				// Define output variables
+	suggestedApproach : REAL;
+	shouldSupervisorBeInformed : REAL;
+END_VAR
+
+FUZZIFY distanceToCentralCollectionPoint // in meters
+    TERM low := (90, 1) (210, 0);
+    TERM high := (90, 0) (210, 1);
+END_FUZZIFY
+
+FUZZIFY fatigueLevelOfWorker // in percentage (0 to 100 percent)
+    TERM low := (30, 1) (70, 0);
+    TERM high := (30, 0) (70, 1);
+END_FUZZIFY
+
+FUZZIFY isDroneCurrentlyAvailable // Boolean value: 0 = false, 1 = true
+	TERM false := 0;
+	TERM true := 1;
+END_FUZZIFY
+
+FUZZIFY droneBatteryLevel
+	  TERM low := (20, 1) (30, 0);   // low battery 0 to 20 percent, gradually decreasing to 30 percent
+END_FUZZIFY
+
+DEFUZZIFY suggestedApproach
+	TERM humanShouldCarryTheBox := 1;     // let the worker carry the box
+	TERM letHumanDecide := 2;    // let the worker decide
+	TERM droneShouldCarryTheBox := 3;  // let the drone carry the box
+
+	METHOD : COGS;		// Use 'Center Of Gravity for Singletons' defuzzification method
+	DEFAULT := 2;		// Default value is 2 (letHumanDecide if no rule activates defuzzifier)
+END_DEFUZZIFY
+
+DEFUZZIFY shouldSupervisorBeInformed
+	TERM no := 0;         // supervisor should not be informed
+	TERM yes := 1;  // supervisor should be informed
+
+	METHOD : COGS;      // Center of Gravity for Singletons (weighted average calculation)
+	DEFAULT := 1;		// Default value is 1 (yes, supervisor should be informed if no rule activates defuzzifier)
+END_DEFUZZIFY
+
+RULEBLOCK No1
+	AND : MIN;			// Use 'min' for 'and' (also implicit use 'max' for 'or' to fulfill DeMorgan's Law)
+
+    RULE 1 : IF distanceToCentralCollectionPoint IS low AND isDroneCurrentlyAvailable IS false AND fatigueLevelOfWorker IS low THEN suggestedApproach IS humanShouldCarryTheBox WITH 1.0;
+    RULE 2 : IF distanceToCentralCollectionPoint IS high OR isDroneCurrentlyAvailable IS true AND droneBatteryLevel IS NOT low THEN suggestedApproach IS droneShouldCarryTheBox WITH 1.0;
+    RULE 3 : IF distanceToCentralCollectionPoint IS high AND isDroneCurrentlyAvailable IS false AND fatigueLevelOfWorker IS low THEN suggestedApproach IS letHumanDecide WITH 1.0;
+    RULE 4 : IF isDroneCurrentlyAvailable IS false AND fatigueLevelOfWorker IS high THEN suggestedApproach IS letHumanDecide WITH 1.0;
+    RULE 5 : IF droneBatteryLevel IS low OR fatigueLevelOfWorker IS high THEN shouldSupervisorBeInformed IS yes WITH 1.0;
+
+END_RULEBLOCK
+
+END_FUNCTION_BLOCK

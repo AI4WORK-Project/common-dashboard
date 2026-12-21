@@ -8,6 +8,7 @@ version: 0.1.0
 dependencies:
   - {name: component, version: 0.1.0, alias: sws, condition: sws.enabled}
   - {name: component, version: 0.1.0, alias: swsAdapter, condition: swsAdapter.enabled}
+  - {name: component, version: 0.1.0, alias: swsBusBridge, condition: swsBusBridge.enabled}
   - {name: component, version: 0.1.0, alias: contextAwareness, condition: contextAwareness.enabled}
   - {name: component, version: 0.1.0, alias: ltaSharp, condition: ltaSharp.enabled}
   - {name: component, version: 0.1.0, alias: ltaArch, condition: ltaArch.enabled}
@@ -17,4 +18,4 @@ dependencies:
   - {name: component, version: 0.1.0, alias: logisticsScheduler, condition: logisticsScheduler.enabled}
   - {name: component, version: 0.1.0, alias: manufacturingScheduler, condition: manufacturingScheduler.enabled}
   - {name: component, version: 0.1.0, alias: healthcareScheduler, condition: healthcareScheduler.enabled}
-  - {name: ai4work-semantic-bus, version: 0.2.0, alias: semanticBus, condition: semanticBus.enabled}
+  - {name: ai4work-semantic-bus, version: 0.3.0, alias: semanticBus, condition: semanticBus.enabled}

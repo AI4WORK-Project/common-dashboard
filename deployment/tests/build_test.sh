@@ -28,6 +28,13 @@ for c in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch logis
     && ok "$c: builds the image Compose uses ($img)" || fail "$c: builds the image Compose uses" "built [$img]"
 done
 
+out="$(dry sws-bus-bridge)"
+has "sws-bus-bridge: built from this repository" "$out" "docker build -t ghcr.io/ai4work-project/sws-bus-bridge:1.0.0 components/sws-bus-bridge"
+lacks "sws-bus-bridge: nothing fetched" "$out" "git -C"
+img="$(dry sws-bus-bridge | sed -n 's/^image: //p')"
+grep -q "\"image\": \"$img\"" <<<"$(dc sws-bus-bridge config --format json 2>&1)" \
+  && ok "sws-bus-bridge: builds the image Compose uses ($img)" || fail "sws-bus-bridge: builds the image Compose uses" "built [$img]"
+
 out="$(dry periscope)"
 has "periscope: built from this repository's periscope folder" "$out" "docker build -t ghcr.io/ai4work-project/periscope:local ../periscope"
 lacks "periscope: nothing fetched" "$out" "git -C"

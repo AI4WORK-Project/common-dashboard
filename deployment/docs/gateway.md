@@ -26,6 +26,7 @@ With the defaults (`BASE_DOMAIN=localhost`, `GATEWAY_PORT=8088`):
 | http://localhost:8088 | — | The list of all components |
 | http://sws.localhost:8088 | Sliding work sharing | REST API |
 | http://sws-adapter.localhost:8088 | Pilot-to-SWS adapter | REST API |
+| http://sws-bus-bridge.localhost:8088 | Bus-to-SWS bridge | `/health` |
 | http://semantic-bus.localhost:8088 | Semantic message bus | Admin API (`/healthz`, `/readyz`, `/artefacts`) |
 | http://context-awareness.localhost:8088 | Context awareness | REST API |
 | http://lta-sharp.localhost:8088 | LTA-SHARP planner | Web page and API (`/docs`) |

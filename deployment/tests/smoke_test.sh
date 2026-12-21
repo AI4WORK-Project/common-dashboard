@@ -7,7 +7,7 @@ source "$(dirname "$0")/lib.sh"
 export SWS_PORT=18080 KAFKA_EXTERNAL_PORT=19094 GATEWAY_PORT=18088
 if [ "$(uname)" = "Linux" ]; then export KAFKA_EXTERNAL_HOST=localhost; NET="--network host"
 else export KAFKA_EXTERNAL_HOST=host.docker.internal; NET=""; fi
-PROFILES="sws,semantic-bus"
+PROFILES="sws,semantic-bus,sws-bus-bridge"
 cleanup() { dc "$PROFILES" down -v >/dev/null 2>&1; }
 trap cleanup EXIT
 
@@ -66,4 +66,14 @@ else
   tag="$(grep '^SEMBUS_TAG=' .env.example | cut -d= -f2)"
   bout="$(SEMBUS_TAG="$tag" dc semantic-bus up -d --wait semantic-bus 2>&1)" && ok "semantic bus starts" || fail "semantic bus starts" "$(tail -3 <<<"$bout")"
 fi
+
+# Bus-to-SWS bridge: a validated agriculture message in, an SWS decision out (bridge built from this repository)
+kt() { dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 "$@"; }
+for t in agri.box.requests.semantic agri.sws.decisions; do kt --create --if-not-exists --topic "$t" --partitions 1 >/dev/null 2>&1; done
+bout="$(SWS_SCENARIO=agriculture dc "$PROFILES" up -d --wait sws sws-bus-bridge 2>&1)" && ok "bridge starts with SWS (agriculture)" || fail "bridge starts with SWS (agriculture)" "$(tail -3 <<<"$bout")"
+msg='{"@context":{"agri":"https://ontology.ai4work.eu/agri#"},"@graph":[{"@id":"d:agri/transport/box-0017","agri:boxId":"box-0017","agri:distanceToCollectionPoint":{"@value":"250"}},{"@id":"d:agri/worker/w-03","agri:fatigueLevel":{"@value":"80"}},{"@id":"d:agri/drone/d-1","agri:batteryLevel":{"@value":"80"},"agri:isAvailable":{"@value":"true"}}]}'
+printf '%s\n' "$msg" | dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic agri.box.requests.semantic >/dev/null 2>&1
+dec="$(dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic agri.sws.decisions \
+  --from-beginning --max-messages 1 --timeout-ms 90000 2>/dev/null)"
+[[ "$dec" == *'"id": "box-0017"'*'"droneShouldCarryTheBox"'* ]] && ok "bridge publishes SWS's decision" || fail "bridge publishes SWS's decision" "$dec"
 finish

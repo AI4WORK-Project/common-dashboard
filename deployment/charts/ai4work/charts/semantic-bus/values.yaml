@@ -38,6 +38,10 @@ kafka:
 
 streamThreads: 1
 
+# Routes shipped in routing.yaml but off there, to switch on at this deployment,
+# comma-separated (SEMBUS_ENABLE_ROUTES), e.g. agriculture-box-transport. Create their topics first.
+enableRoutes: ""
+
 output:
   # Pretty JSON-LD is about twice the size of compact JSON-LD (a real
   # 500-order FBK schedule: 328 KB vs 156 KB, docs/findings.md F5). Keep it for

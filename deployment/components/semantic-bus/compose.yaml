@@ -14,6 +14,7 @@ services:
     environment:
       SEMBUS_BOOTSTRAP_SERVERS: kafka:9092
       SEMBUS_ARTEFACTS_DIR: ${SEMBUS_ARTEFACTS_DIR}
+      SEMBUS_ENABLE_ROUTES: ${SEMBUS_ENABLE_ROUTES:-}  # shipped routes to switch on, e.g. agriculture-box-transport
       SEMBUS_AUTO_OFFSET_RESET: earliest
     volumes:
       - ${CONFIG_DIR}/semantic-bus:/site:ro

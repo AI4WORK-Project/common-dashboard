@@ -33,7 +33,7 @@ fi
 SOURCE_BASE_URL="${SOURCE_BASE_URL:-https://github.com/AI4WORK-Project}"
 BUILD_DIR="${BUILD_DIR:-./.build-src}"
 REGISTRY=ghcr.io/ai4work-project
-COMPONENTS="sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool periscope logistics-scheduler manufacturing-scheduler healthcare-scheduler"
+COMPONENTS="sws sws-adapter sws-bus-bridge semantic-bus context-awareness lta-sharp lta-arch what-if-tool periscope logistics-scheduler manufacturing-scheduler healthcare-scheduler"
 
 run() { echo "+ $*" >&2; [ $DRY -eq 1 ] || "$@"; }   # progress on stderr; stdout carries results
 die() { echo "build-images: $*" >&2; exit 1; }
@@ -125,6 +125,12 @@ build_lta_arch() {
   local tag img dir; tag="$(tag_of LTA_ARCH)"; img="$REGISTRY/lta-arch:$tag"; announce "$img"
   dir="$(fetch lta-arch LTA_ARCH "$tag")"
   run docker build --platform linux/amd64 -t "$img" "$dir"   # up-aries has no Linux ARM binary
+}
+
+# The bridge's source is in this repository (components/sws-bus-bridge): nothing to fetch.
+build_sws_bus_bridge() {
+  local tag img; tag="$(tag_of SWS_BUS_BRIDGE)"; img="$REGISTRY/sws-bus-bridge:$tag"; announce "$img"
+  run docker build -t "$img" components/sws-bus-bridge
 }
 
 # build_scheduler <repo>: the schedulers' own Dockerfile, amd64 like their published images.

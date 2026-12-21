@@ -50,6 +50,9 @@ configuration. They are kept out of this repository on purpose.
   container sees it), for example `fclRulesFilePath: /config/MyRules.fcl`.
 - Format: see the README of the sliding-work-sharing repository, section
   "How to apply the SWS to your own application scenario".
+- The example folder has two scenarios from that repository: `default` (truck
+  scheduling) and `agriculture` (harvest-box transport, used with the
+  [bus-to-SWS bridge](components/sws-bus-bridge.md)).
 
 ### Adapter
 

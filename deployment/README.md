@@ -19,6 +19,7 @@ repository contains no pilot or site data.
 |---|---|---|---|
 | [Sliding Work Sharing](docs/components/sws.md) | `sws` | Decides how much autonomy a machine gets in a work situation | http://localhost:8080 |
 | [Pilot-to-SWS adapter](docs/components/sws-adapter.md) | `sws-adapter` | Translates a scenario's own data format to SWS and back (starts SWS too) | http://localhost:8081 |
+| [Bus-to-SWS bridge](docs/components/sws-bus-bridge.md) | `sws-bus-bridge` | Hands validated messages from the semantic bus to SWS and publishes its decisions (starts SWS too) | http://localhost:8006 |
 | [Semantic message bus](docs/components/semantic-bus.md) | `semantic-bus` | Turns Kafka messages into validated, ontology-typed JSON-LD | http://localhost:8082 (admin) |
 | [Context awareness](docs/components/context-awareness.md) | `context-awareness` | Monitors data sources and publishes context events | — |
 | [LTA-SHARP planner](docs/components/lta-sharp.md) | `lta-sharp` | Optimal human-robot task plans (PRISM) | http://localhost:8001 |

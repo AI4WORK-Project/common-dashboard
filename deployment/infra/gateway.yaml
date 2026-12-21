@@ -18,6 +18,7 @@ services:
       # Where each built-in route sends its traffic (service:port inside the stack).
       SWS_UPSTREAM: sws:8080
       SWS_ADAPTER_UPSTREAM: sws-adapter:8081
+      SWS_BUS_BRIDGE_UPSTREAM: sws-bus-bridge:8080
       SEMBUS_UPSTREAM: semantic-bus:8080
       CONTEXT_AWARENESS_UPSTREAM: context-awareness:8080
       LTA_SHARP_UPSTREAM: lta-sharp:8001
