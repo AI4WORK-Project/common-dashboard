@@ -14,4 +14,7 @@ dependencies:
   - {name: component, version: 0.1.0, alias: whatIfUi, condition: whatIfUi.enabled}
   - {name: component, version: 0.1.0, alias: whatIfApi, condition: whatIfApi.enabled}
   - {name: component, version: 0.1.0, alias: whatIfGateway, condition: whatIfGateway.enabled}
+  - {name: component, version: 0.1.0, alias: logisticsScheduler, condition: logisticsScheduler.enabled}
+  - {name: component, version: 0.1.0, alias: manufacturingScheduler, condition: manufacturingScheduler.enabled}
+  - {name: component, version: 0.1.0, alias: healthcareScheduler, condition: healthcareScheduler.enabled}
   - {name: ai4work-semantic-bus, version: 0.2.0, alias: semanticBus, condition: semanticBus.enabled}

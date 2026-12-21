@@ -63,6 +63,20 @@ assert_rendered_contains "lta-sharp,lta-arch" '"published": "8002"'
 assert_rendered_contains "lta-sharp" '"PRISM_JAVAMAXMEM": "8g"'
 assert_rendered_contains "lta-sharp" '"target": "/var/lib/sharp/uploads"'
 
+# Schedulers (human-aware task planners): published images, amd64, Kafka only when a topic is set
+assert_rendered_contains "logistics-scheduler,manufacturing-scheduler,healthcare-scheduler" '"published": "8003"'
+assert_rendered_contains "logistics-scheduler,manufacturing-scheduler,healthcare-scheduler" '"published": "8004"'
+assert_rendered_contains "logistics-scheduler,manufacturing-scheduler,healthcare-scheduler" '"published": "8005"'
+for s in logistics manufacturing healthcare; do
+  S="$(tr a-z A-Z <<<"$s")"
+  assert_services "$s-scheduler" "gateway $s-scheduler"
+  assert_rendered_contains "$s-scheduler" "\"image\": \"ghcr.io/ai4work-project/$s-scheduler:1.0.0\""
+  assert_rendered_contains "$s-scheduler" '"platform": "linux/amd64"'
+  assert_rendered_contains "$s-scheduler" '"KAFKA_BOOTSTRAP_SERVER": ""'
+  assert_rendered_contains_with "$s-scheduler" "${S}_SCHEDULER_KAFKA_TOPIC=$s.requests" '"KAFKA_BOOTSTRAP_SERVER": "kafka:9092"'
+  assert_rendered_contains_with "$s-scheduler" "${S}_SCHEDULER_KAFKA_TOPIC=$s.requests" "\"KAFKA_TOPIC_${S}_INSTANCE\": \"$s.requests\""
+done
+
 # Task 7: what-if tool behind its own gateway; only the gateway is published
 assert_services "what-if-tool" "gateway postgres what-if-api what-if-gateway what-if-ui"
 assert_rendered_contains "what-if-tool" "WHATIF_JWT_SECRET must be set in .env"
@@ -74,7 +88,7 @@ n="$(dc what-if-tool config --format json | grep -c '"published"')"  # its own p
 assert_config_ok "sws" "WHATIF_JWT_SECRET="
 
 # Security: every published port listens on localhost unless BIND_ADDRESS opens it
-for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool; do
+for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
   out="$(dc "$p" config --format json)"
   pub="$(grep -c '"published"' <<<"$out")"; loc="$(grep -c '"host_ip": "127.0.0.1"' <<<"$out")"
   [ "$pub" = "$loc" ] && ok "[$p] all $pub published ports on 127.0.0.1" || fail "[$p] all published ports on 127.0.0.1" "published=$pub localhost=$loc"
@@ -113,7 +127,7 @@ gw_env="$(dc "" config --format json 2>&1)"
 for v in $(grep -ho '\${[A-Z0-9_]*_UPSTREAM}' charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | tr -d '${}' | sort -u); do
   [[ "$gw_env" == *"\"$v\": "* ]] && ok "[gateway] $v is set" || fail "[gateway] $v is set"
 done
-[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 9 ] && ok "[gateway] 9 built-in routes" || fail "[gateway] 9 built-in routes"
+[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 12 ] && ok "[gateway] 12 built-in routes" || fail "[gateway] 12 built-in routes"
 grep -q 'proxy_read_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf 2>/dev/null && grep -q 'proxy_send_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf \
   && ok "proxy timeouts are 1200s" || fail "proxy timeouts are 1200s"
 # Gateway sign-in: off unless the deployer switches it on

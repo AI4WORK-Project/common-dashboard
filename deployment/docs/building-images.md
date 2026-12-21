@@ -15,8 +15,10 @@ Compose uses, so `docker compose up -d` afterwards runs your build instead of pu
 - Docker, as for the rest of the deployment. The Java components are compiled inside a
   Maven container, so you don't need Java or Maven installed.
 - Git and Bash. On Windows, run the script from WSL or Git Bash.
-- Read access to each component's repository. For a private one, be logged in to git
-  (for example with `gh auth login`, or an SSH key and `SOURCE_BASE_URL` set to
+- Read access to each component's repository. Sliding work sharing, the semantic bus,
+  context awareness and the what-if tool are public. The adapter, LTA-SHARP and ARCH are
+  still private: for those, be logged in to git with an account that can see them (for
+  example with `gh auth login`, or an SSH key and `SOURCE_BASE_URL` set to
   `git@github.com:AI4WORK-Project`).
 - Time and disk: the first build downloads build tools and dependencies (a few GB).
   Later builds reuse the `ai4work-maven-cache` Docker volume.
@@ -64,6 +66,7 @@ LTA-SHARP, LTA-ARCH), set `<X>_TAG=local` and `<X>_REF=main`, or the commit you 
 | `context-awareness` | context-awareness | Maven with Jib, which writes the image as a file that is then loaded into Docker. Needs the GitHub Packages login above |
 | `lta-sharp` | lta-sharp | Compiles the PRISM model checker: the longest build. **Build it on an amd64 (x86-64) machine**: its Dockerfile only supports amd64, and under emulation on Apple Silicon its compile step fails |
 | `lta-arch` | lta-arch | Its Dockerfile. Built for amd64: its planner dependency has no Linux ARM version. Slow on Apple Silicon (emulation) |
+| `logistics-scheduler`, `manufacturing-scheduler`, `healthcare-scheduler` | the repository of the same name | Its Dockerfile, built for amd64 like the published image. Their images are public, so you only need this without internet access to GitHub's registry |
 | `periscope` | `periscope/` in this repository | Its Dockerfile, nothing downloaded. Kubernetes only: push the image to a registry your cluster can pull from ([kubernetes.md](kubernetes.md#periscope)). Tag from `PERISCOPE_TAG`, default `local` |
 | `what-if-tool` | what_if_tool | Two images, each starting from its folder's Dockerfile: the web app is then built into static files served by nginx, and the backend gets the database schema and start step. Both additions are in `components/what-if-tool/`. Prefix `WHATIF`; the repository's git tags are `1.0`, `1.1`, … |
 

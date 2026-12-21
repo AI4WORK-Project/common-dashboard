@@ -5,8 +5,9 @@
 source "$(dirname "$0")/lib.sh"
 B=scripts/build-images.sh
 # Every *_REF is given, so the dry run never asks GitHub which tags exist.
-REFS=(SWS_REF=v1.2.0 SWS_ADAPTER_REF=v1.0.0-pre.1 SEMBUS_REF=v1.0.0 CONTEXT_AWARENESS_REF=main
-      LTA_SHARP_REF=main LTA_ARCH_REF=main)
+REFS=(SWS_REF=v1.2.0 SWS_ADAPTER_REF=v0.1.0 SEMBUS_REF=v1.0.0 CONTEXT_AWARENESS_REF=main
+      LTA_SHARP_REF=main LTA_ARCH_REF=main LOGISTICS_SCHEDULER_REF=v1.0.0
+      MANUFACTURING_SCHEDULER_REF=v1.0.0 HEALTHCARE_SCHEDULER_REF=v1.0.0)
 # The same settings Compose gets in these tests; the first value of a key wins, so overrides go first.
 ENVS="$(mktemp)"; cat tests/test.env .env.example > "$ENVS"; trap 'rm -f "$ENVS"' EXIT
 dry() { env "${REFS[@]}" ENV_FILE="$ENVS" bash "$B" --dry-run "$@" 2>&1; }
@@ -21,7 +22,7 @@ has "sws: built as amd64, like the Compose file pins it" "$out" "--platform linu
 has "sws: jar built with Maven first" "$out" "mvn -B -DskipTests package"
 
 # The image each component is built as must be the one Compose runs.
-for c in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch; do
+for c in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
   img="$(GITHUB_PACKAGES_TOKEN=x GITHUB_PACKAGES_USER=u dry "$c" | sed -n 's/^image: //p')"
   [ -n "$img" ] && grep -q "\"image\": \"$img\"" <<<"$(dc "$c" config --format json 2>&1)" \
     && ok "$c: builds the image Compose uses ($img)" || fail "$c: builds the image Compose uses" "built [$img]"
@@ -31,7 +32,7 @@ out="$(dry periscope)"
 has "periscope: built from this repository's periscope folder" "$out" "docker build -t ghcr.io/ai4work-project/periscope:local ../periscope"
 lacks "periscope: nothing fetched" "$out" "git -C"
 
-for c in lta-sharp lta-arch; do
+for c in lta-sharp lta-arch logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
   has "$c: built as amd64 (its dependencies are amd64-only)" "$(dry "$c")" "--platform linux/amd64"
 done
 

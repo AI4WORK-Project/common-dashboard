@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# title: Logistics scheduler
+server {
+    listen 80;
+    server_name logistics-scheduler.${BASE_DOMAIN};
+    set $upstream http://${LOGISTICS_SCHEDULER_UPSTREAM};
+    include /etc/nginx/ai4work/proxy.conf;
+}

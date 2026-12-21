@@ -73,6 +73,16 @@ assert_has "what-if API prepares its database on start" "$all" '/usr/src/ai4work
 assert_has "what-if uploads are kept" "$all" 'mountPath: /usr/src/app/uploads'
 grep -qE "^ +securityContext: \{fsGroup: 1000\}( |$)" <<<"$all" && ok "Kafka volume writable by its user (uid 1000)" || fail "Kafka volume writable by its user (uid 1000)"
 
+# Schedulers: the shared component chart, amd64 nodes, Kafka only when configured
+sch="$(render --set logisticsScheduler.enabled=true --set manufacturingScheduler.enabled=true --set healthcareScheduler.enabled=true)"
+for s in logistics manufacturing healthcare; do
+  assert_has "$s scheduler Service" "$sch" "name: ai4work-$s-scheduler"
+  assert_has "$s scheduler image pinned" "$sch" "image: \"ghcr.io/ai4work-project/$s-scheduler:1.0.0\""
+done
+assert_eq "schedulers listen on 5000" "$(grep -c 'containerPort: 5000' <<<"$sch")" 3
+assert_eq "schedulers on amd64 nodes" "$(grep -c 'kubernetes.io/arch: amd64' <<<"$sch")" 3
+! grep -q KAFKA_BOOTSTRAP_SERVER <<<"$sch" && ok "schedulers: Kafka off by default" || fail "schedulers: Kafka off by default"
+
 # Gateway: the same files as Compose, on by default, Ingress optional
 gw="$(render)"
 assert_has "gateway on by default" "$gw" "name: ai4work-gateway"

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# Logistics scheduler: human-aware task planner for yard management: which exchange point serves each truck, and when.
+# REST API at http://localhost:${LOGISTICS_SCHEDULER_PORT} (documentation at /docs).
+services:
+  logistics-scheduler:
+    image: ghcr.io/ai4work-project/logistics-scheduler:${LOGISTICS_SCHEDULER_TAG}
+    platform: linux/amd64  # only an amd64 image is published
+    profiles: [logistics-scheduler]
+    restart: unless-stopped
+    environment:
+      # Its Kafka consumer runs only when a request topic is set (Kafka comes with semantic-bus).
+      KAFKA_BOOTSTRAP_SERVER: ${LOGISTICS_SCHEDULER_KAFKA_TOPIC:+kafka:9092}
+      KAFKA_TOPIC_LOGISTICS_INSTANCE: ${LOGISTICS_SCHEDULER_KAFKA_TOPIC:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LOGISTICS_SCHEDULER_PORT}:5000"

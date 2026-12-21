@@ -31,3 +31,9 @@ include:
     project_directory: .
   - path: components/what-if-tool/compose.yaml
     project_directory: .
+  - path: components/logistics-scheduler/compose.yaml
+    project_directory: .
+  - path: components/manufacturing-scheduler/compose.yaml
+    project_directory: .
+  - path: components/healthcare-scheduler/compose.yaml
+    project_directory: .

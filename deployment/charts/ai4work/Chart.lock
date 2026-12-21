@@ -23,5 +23,17 @@ dependencies:
 - name: component
   repository: ""
   version: 0.1.0
-digest: sha256:ba09d907d8de112515a3d06c043b7207abbc0d7d44ed74d9eb2d3c31291a9ba3
-generated: "2026-12-10T18:11:54.892138Z"
+- name: component
+  repository: ""
+  version: 0.1.0
+- name: component
+  repository: ""
+  version: 0.1.0
+- name: component
+  repository: ""
+  version: 0.1.0
+- name: ai4work-semantic-bus
+  repository: ""
+  version: 0.2.0
+digest: sha256:83166ea1b5750dc53e1684baa281e95de29a48c4d4b0da138305c6eec8a26d79
+generated: "2026-12-21T16:10:31.718002Z"

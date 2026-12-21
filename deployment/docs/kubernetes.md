@@ -8,8 +8,8 @@ SPDX-License-Identifier: MIT
 The `charts/ai4work` Helm chart deploys the same components as Docker Compose. Every
 component is off by default; you turn on what you need in your own values file.
 
-You need: a Kubernetes cluster, `kubectl` and Helm 3, and (while the images are private)
-an image pull secret, see [images-and-access.md](images-and-access.md).
+You need: a Kubernetes cluster, `kubectl` and Helm 3, and, for the images that are still
+private, an image pull secret, see [images-and-access.md](images-and-access.md).
 
 ## 1. Create a namespace
 
@@ -61,6 +61,7 @@ place **outside** this repository, for example `~/ai4work/my-values.yaml`, and e
 | Context awareness | `contextAwareness` | `secrets.rabbitmqPassword`, `contextAwareness.configFrom.secret` |
 | LTA-SHARP | `ltaSharp` | a node with 10 GB+ memory (amd64) |
 | ARCH | `ltaArch` | — |
+| Schedulers | `logisticsScheduler`, `manufacturingScheduler`, `healthcareScheduler` | an amd64 node; Kafka optional, see [the scheduler pages](components/logistics-scheduler.md#requests-through-kafka) |
 | What-if tool | `whatIfUi`, `whatIfApi`, `whatIfGateway` | `secrets.postgresPassword`, `secrets.whatIfJwtSecret`, `whatIfApi.publicUrl`, `whatIfGateway.env.OLLAMA_URL` |
 | Sign-in at the gateway | `gateway.auth`, `keycloak` | `secrets.authClientSecret`, `secrets.authCookieSecret`, `keycloak.adminPassword`, `keycloak.postgres.password`; see [gateway-sign-in.md](gateway-sign-in.md#on-kubernetes) |
 

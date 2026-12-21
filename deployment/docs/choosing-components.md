@@ -25,6 +25,9 @@ COMPOSE_PROFILES=sws-adapter,semantic-bus
 | `lta-sharp` | — | (optional) `LTA_SHARP_JAVA_MEM` |
 | `lta-arch` | — | — |
 | `what-if-tool` | `postgres`, `what-if-api`, `what-if-ui`, `what-if-gateway` | `POSTGRES_PASSWORD`, `WHATIF_JWT_SECRET`, `WHATIF_PUBLIC_URL`, `OLLAMA_URL` |
+| `logistics-scheduler` | — | — (optional) `LOGISTICS_SCHEDULER_KAFKA_TOPIC`, with `semantic-bus` |
+| `manufacturing-scheduler` | — | — (optional) `MANUFACTURING_SCHEDULER_KAFKA_TOPIC`, with `semantic-bus` |
+| `healthcare-scheduler` | — | — (optional) `HEALTHCARE_SCHEDULER_KAFKA_TOPIC`, with `semantic-bus` |
 | `gateway-auth` | — | `GATEWAY_AUTH=on`, `AUTH_CLIENT_SECRET`, `AUTH_COOKIE_SECRET`; see [gateway sign-in](gateway-sign-in.md) |
 | `keycloak` | `keycloak-db` | `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `AUTH_CLIENT_SECRET` |
 
@@ -46,6 +49,7 @@ characters like `& < > " @ :` would break the configuration.
 | lta-sharp | 8–32 GB | amd64 only; set `LTA_SHARP_JAVA_MEM` |
 | lta-arch | 1–2 GB | |
 | what-if-tool + Postgres | 1 GB | AI features need an Ollama you run yourself |
+| logistics-, manufacturing-, healthcare-scheduler | 0.2–0.3 GB each | measured with their sample problems; larger problems need more. amd64 only; emulated on Apple Silicon |
 
 ## Every setting in `.env`
 
@@ -60,6 +64,7 @@ characters like `& < > " @ :` would break the configuration.
 | `SWS_ADAPTER_PROFILE` | (empty) | The adapter's scenario: `logistics-real-time-adaption`, `healthcare-shift-replacement`, `education-course-adjustment` or `recommendation-review` |
 | `SEMBUS_ARTEFACTS_DIR` | `/artefacts` | `/artefacts` = mappings built into the bus image; `/site/artefacts` = your own from `CONFIG_DIR/semantic-bus/artefacts` |
 | `LTA_SHARP_JAVA_MEM` | `8g` | Java heap for PRISM in the LTA-SHARP planner |
+| `LOGISTICS_SCHEDULER_KAFKA_TOPIC`, `MANUFACTURING_SCHEDULER_KAFKA_TOPIC`, `HEALTHCARE_SCHEDULER_KAFKA_TOPIC` | (empty) | Kafka topic the scheduler takes requests from; empty = REST API only. Needs `semantic-bus`, see [the scheduler pages](components/logistics-scheduler.md#requests-through-kafka) |
 | `BASE_DOMAIN` | `localhost` | Domain of the [gateway](gateway.md)'s addresses (`sws.localhost`, ...) |
 | `GATEWAY_AUTH` | `off` | `on` asks everyone to sign in at the gateway; see [gateway-sign-in.md](gateway-sign-in.md) for it and the other `AUTH_*` and `KEYCLOAK_*` settings |
 | `GATEWAY_PUBLIC_ROUTES` | (empty) | Built-in routes that stay open when sign-in is on, e.g. `lta-arch,sws` |
@@ -80,12 +85,15 @@ characters like `& < > " @ :` would break the configuration.
 | Setting | Default |
 |---|---|
 | `SWS_TAG` | `1.2.0` |
-| `SWS_ADAPTER_TAG` | `1.0.0-pre.1` |
+| `SWS_ADAPTER_TAG` | `0.1.0` |
 | `SEMBUS_TAG` | `1.0.0` |
 | `CONTEXT_AWARENESS_TAG` | `PENDING` |
 | `LTA_SHARP_TAG` | `PENDING` |
 | `LTA_ARCH_TAG` | `PENDING` |
 | `WHATIF_TAG` | `PENDING` |
+| `LOGISTICS_SCHEDULER_TAG` | `1.0.0` |
+| `MANUFACTURING_SCHEDULER_TAG` | `1.0.0` |
+| `HEALTHCARE_SCHEDULER_TAG` | `1.0.0` |
 
 `PENDING` means no image is published yet; see [versions.md](versions.md).
 
@@ -102,6 +110,9 @@ Change one only if the port is already used on your machine.
 | `LTA_SHARP_PORT` | 8001 | LTA-SHARP |
 | `LTA_ARCH_PORT` | 8002 | ARCH |
 | `WHATIF_PORT` | 8090 | What-if tool |
+| `LOGISTICS_SCHEDULER_PORT` | 8003 | Logistics scheduler |
+| `MANUFACTURING_SCHEDULER_PORT` | 8004 | Manufacturing scheduler |
+| `HEALTHCARE_SCHEDULER_PORT` | 8005 | Healthcare scheduler |
 | `KAFKA_EXTERNAL_PORT` | 9094 | Kafka for your site's systems |
 | `RABBITMQ_PORT` | 5672 | RabbitMQ |
 | `RABBITMQ_MGMT_PORT` | 15672 | RabbitMQ management web page |
