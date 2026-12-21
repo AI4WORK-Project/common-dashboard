@@ -24,6 +24,9 @@ repository contains no pilot or site data.
 | [LTA-SHARP planner](docs/components/lta-sharp.md) | `lta-sharp` | Optimal human-robot task plans (PRISM) | http://localhost:8001 |
 | [ARCH planner](docs/components/lta-arch.md) | `lta-arch` | Verified, adaptable task plans with explanations | http://localhost:8002 |
 | [What-if tool](docs/components/what-if-tool.md) | `what-if-tool` | Compare alternative scenarios, with optional AI assistance | http://localhost:8090 |
+| [Logistics scheduler](docs/components/logistics-scheduler.md) | `logistics-scheduler` | Yard plan: which exchange point serves each truck, and when | http://localhost:8003 |
+| [Manufacturing scheduler](docs/components/manufacturing-scheduler.md) | `manufacturing-scheduler` | Packaging machine refills, grouped to interrupt operators less | http://localhost:8004 |
+| [Healthcare scheduler](docs/components/healthcare-scheduler.md) | `healthcare-scheduler` | Nurse rosters | http://localhost:8005 |
 | [Periscope](docs/components/periscope.md) | — (Kubernetes only) | Inspect what runs in a Kubernetes namespace | — |
 | [Digital Twin Management System](docs/components/dtms.md) | — | — | — |
 

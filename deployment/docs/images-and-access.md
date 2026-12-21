@@ -15,7 +15,7 @@ A public repository does not make its image public: each image has its own visib
 
 | Image | Pull without a login |
 |---|---|
-| Sliding work sharing | yes |
+| Sliding work sharing; logistics, manufacturing and healthcare schedulers | yes |
 | Pilot-to-SWS adapter, semantic bus, context awareness, LTA-SHARP, ARCH, what-if tool | no |
 
 For the others you need a GitHub account that can see them, and a personal access token

@@ -33,7 +33,7 @@ fi
 SOURCE_BASE_URL="${SOURCE_BASE_URL:-https://github.com/AI4WORK-Project}"
 BUILD_DIR="${BUILD_DIR:-./.build-src}"
 REGISTRY=ghcr.io/ai4work-project
-COMPONENTS="sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool periscope"
+COMPONENTS="sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool periscope logistics-scheduler manufacturing-scheduler healthcare-scheduler"
 
 run() { echo "+ $*" >&2; [ $DRY -eq 1 ] || "$@"; }   # progress on stderr; stdout carries results
 die() { echo "build-images: $*" >&2; exit 1; }
@@ -126,6 +126,17 @@ build_lta_arch() {
   dir="$(fetch lta-arch LTA_ARCH "$tag")"
   run docker build --platform linux/amd64 -t "$img" "$dir"   # up-aries has no Linux ARM binary
 }
+
+# build_scheduler <repo>: the schedulers' own Dockerfile, amd64 like their published images.
+# Settings are prefixed with the name in capitals, e.g. LOGISTICS_SCHEDULER_TAG.
+build_scheduler() {
+  local p tag img dir; p="$(tr 'a-z-' 'A-Z_' <<<"$1")"; tag="$(tag_of "$p")"; img="$REGISTRY/$1:$tag"; announce "$img"
+  dir="$(fetch "$1" "$p" "$tag")"
+  run docker build --platform linux/amd64 -t "$img" "$dir"
+}
+build_logistics_scheduler() { build_scheduler logistics-scheduler; }
+build_manufacturing_scheduler() { build_scheduler manufacturing-scheduler; }
+build_healthcare_scheduler() { build_scheduler healthcare-scheduler; }
 
 # Periscope's source is in this repository (../periscope): nothing to fetch.
 build_periscope() {

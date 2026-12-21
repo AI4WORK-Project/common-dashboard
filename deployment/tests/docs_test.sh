@@ -28,7 +28,7 @@ PY
 [ -z "$bad" ] && ok "all relative links resolve" || fail "all relative links resolve" "$bad"
 
 # 2. every profile has a page and a README row
-for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool; do
+for p in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch what-if-tool logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
   [ -f "docs/components/$p.md" ] && ok "docs/components/$p.md exists" || fail "docs/components/$p.md exists"
   grep -q "\`$p\`" README.md && ok "README lists $p" || fail "README lists $p"
 done

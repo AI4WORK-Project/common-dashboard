@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 AI4Work Project contributors
+# SPDX-License-Identifier: MIT
+# Healthcare scheduler: human-aware task planner for nurse rostering.
+# REST API at http://localhost:${HEALTHCARE_SCHEDULER_PORT} (documentation at /docs).
+services:
+  healthcare-scheduler:
+    image: ghcr.io/ai4work-project/healthcare-scheduler:${HEALTHCARE_SCHEDULER_TAG}
+    platform: linux/amd64  # only an amd64 image is published
+    profiles: [healthcare-scheduler]
+    restart: unless-stopped
+    environment:
+      # Its Kafka consumer runs only when a request topic is set (Kafka comes with semantic-bus).
+      KAFKA_BOOTSTRAP_SERVER: ${HEALTHCARE_SCHEDULER_KAFKA_TOPIC:+kafka:9092}
+      KAFKA_TOPIC_HEALTHCARE_INSTANCE: ${HEALTHCARE_SCHEDULER_KAFKA_TOPIC:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HEALTHCARE_SCHEDULER_PORT}:5000"

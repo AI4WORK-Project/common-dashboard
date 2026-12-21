@@ -23,6 +23,9 @@ services:
       LTA_SHARP_UPSTREAM: lta-sharp:8001
       LTA_ARCH_UPSTREAM: lta-arch:8001
       WHATIF_UPSTREAM: what-if-gateway:80
+      LOGISTICS_SCHEDULER_UPSTREAM: logistics-scheduler:5000
+      MANUFACTURING_SCHEDULER_UPSTREAM: manufacturing-scheduler:5000
+      HEALTHCARE_SCHEDULER_UPSTREAM: healthcare-scheduler:5000
       RABBITMQ_MGMT_UPSTREAM: rabbitmq:15672
       KEYCLOAK_UPSTREAM: keycloak:8080
     volumes:

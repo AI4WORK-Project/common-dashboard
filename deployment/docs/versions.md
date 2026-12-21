@@ -19,6 +19,9 @@ Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yam
 | LTA-SHARP | — | no image yet (`PENDING`) |
 | ARCH | — | no image yet (`PENDING`) |
 | What-if tool | — | no image yet (`PENDING`) |
+| Logistics scheduler | 1.0.0 | released 2026-12-16; public image |
+| Manufacturing scheduler | 1.0.0 | released 2026-12-16; public image |
+| Healthcare scheduler | 1.0.0 | released 2026-12-16; public image |
 | Periscope (Kubernetes only) | 0.1.0 | built from source in this repository (`scripts/build-images.sh periscope`) and installed on a local cluster; no published image yet |
 | Kafka | apache/kafka 4.3.2 | started; topics created; login checked |
 | RabbitMQ | 4.2.1-management-alpine | started healthy |
