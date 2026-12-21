@@ -49,6 +49,7 @@ characters like `& < > " @ :` would break the configuration.
 | lta-sharp | 8–32 GB | amd64 only; set `LTA_SHARP_JAVA_MEM` |
 | lta-arch | 1–2 GB | |
 | what-if-tool + Postgres | 1 GB | AI features need an Ollama you run yourself |
+| logistics-, manufacturing-, healthcare-scheduler | 0.2–0.3 GB each | measured with their sample problems; larger problems need more. amd64 only; emulated on Apple Silicon |
 
 ## Every setting in `.env`
 
