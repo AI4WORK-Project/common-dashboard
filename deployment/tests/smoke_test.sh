@@ -62,6 +62,8 @@ klog="$(dc semantic-bus logs kafka 2>&1)"; [[ "$klog" == *"external listener dis
 # semantic bus itself, once it has a released image
 if grep -q '^SEMBUS_TAG=PENDING' .env.example; then echo "skip - semantic-bus image PENDING"
 else
-  dc semantic-bus up -d --wait semantic-bus >/dev/null 2>&1 && ok "semantic bus starts" || fail "semantic bus starts"
+  # the released tag, not test.env's placeholder: this check runs the real image
+  tag="$(grep '^SEMBUS_TAG=' .env.example | cut -d= -f2)"
+  bout="$(SEMBUS_TAG="$tag" dc semantic-bus up -d --wait semantic-bus 2>&1)" && ok "semantic bus starts" || fail "semantic bus starts" "$(tail -3 <<<"$bout")"
 fi
 finish
