@@ -89,7 +89,7 @@ characters like `& < > " @ :` would break the configuration.
 |---|---|
 | `SWS_TAG` | `1.2.0` |
 | `SWS_ADAPTER_TAG` | `0.1.0` |
-| `SEMBUS_TAG` | `1.0.0` |
+| `SEMBUS_TAG` | `1.1.0` |
 | `SWS_BUS_BRIDGE_TAG` | `1.0.0` |
 | `CONTEXT_AWARENESS_TAG` | `PENDING` |
 | `LTA_SHARP_TAG` | `PENDING` |

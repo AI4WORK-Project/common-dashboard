@@ -31,7 +31,7 @@ jobs:
       - name: Documentation links and coverage
         run: bash tests/docs_test.sh
       - name: Bus-to-SWS bridge (unit tests)
-        run: python3 -m unittest discover -s components/sws-bus-bridge
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s components/sws-bus-bridge  # no __pycache__ for REUSE to flag
       - name: Build-from-source script (dry run)
         run: bash tests/build_test.sh
       - name: Licence information on every file (REUSE)

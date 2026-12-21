@@ -15,7 +15,7 @@ Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yam
 | Sliding Work Sharing | 1.2.0 | started and answered a sliding decision with the bundled sample |
 | Pilot-to-SWS adapter | 0.1.0 | released 2026-12-14 (newer than 1.0.0-pre.1, despite the number); port and scenario names checked against the release; not started here: the image needs access |
 | Bus-to-SWS bridge | 1.0.0 | part of this kit; image published when the kit is tagged v1.0.0; checked end to end with SWS 1.2.0 (agriculture) in the smoke test |
-| Semantic message bus | 1.0.0 | released 2026-12-10; end-to-end suite of its repository passed on this version |
+| Semantic message bus | 1.1.0 | released 2026-12-21: adds the agriculture route (off by default) and `SEMBUS_ENABLE_ROUTES`; checked here end to end with the bridge and SWS in the smoke test |
 | Context awareness | — | only an unversioned image exists (`PENDING`) |
 | LTA-SHARP | — | no image yet (`PENDING`) |
 | ARCH | — | no image yet (`PENDING`) |
