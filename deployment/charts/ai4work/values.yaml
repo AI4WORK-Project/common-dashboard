@@ -59,7 +59,7 @@ sws:
 
 swsAdapter:
   enabled: false
-  image: {repository: ghcr.io/ai4work-project/pilot-to-sws-adapter, tag: "1.0.0-pre.1"}
+  image: {repository: ghcr.io/ai4work-project/pilot-to-sws-adapter, tag: "0.1.0"}
   port: 8081
   env:
     SWS_URL: "http://{{ .Release.Name }}-sws:8080"

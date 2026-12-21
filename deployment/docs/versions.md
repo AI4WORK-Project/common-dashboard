@@ -13,7 +13,7 @@ Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yam
 | Component | Version | Status |
 |---|---|---|
 | Sliding Work Sharing | 1.2.0 | started and answered a sliding decision with the bundled sample |
-| Pilot-to-SWS adapter | 1.0.0-pre.1 | configuration checked; image not pullable without access |
+| Pilot-to-SWS adapter | 0.1.0 | released 2026-12-14 (newer than 1.0.0-pre.1, despite the number); port and scenario names checked against the release; not started here: the image needs access |
 | Semantic message bus | 1.0.0 | released 2026-12-10; end-to-end suite of its repository passed on this version |
 | Context awareness | — | only an unversioned image exists (`PENDING`) |
 | LTA-SHARP | — | no image yet (`PENDING`) |

@@ -15,8 +15,10 @@ Compose uses, so `docker compose up -d` afterwards runs your build instead of pu
 - Docker, as for the rest of the deployment. The Java components are compiled inside a
   Maven container, so you don't need Java or Maven installed.
 - Git and Bash. On Windows, run the script from WSL or Git Bash.
-- Read access to each component's repository. For a private one, be logged in to git
-  (for example with `gh auth login`, or an SSH key and `SOURCE_BASE_URL` set to
+- Read access to each component's repository. Sliding work sharing, the semantic bus,
+  context awareness and the what-if tool are public. The adapter, LTA-SHARP and ARCH are
+  still private: for those, be logged in to git with an account that can see them (for
+  example with `gh auth login`, or an SSH key and `SOURCE_BASE_URL` set to
   `git@github.com:AI4WORK-Project`).
 - Time and disk: the first build downloads build tools and dependencies (a few GB).
   Later builds reuse the `ai4work-maven-cache` Docker volume.

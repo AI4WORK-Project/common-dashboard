@@ -22,7 +22,9 @@ scenario.
 
 ## Known limits
 
-- The adapter's image is private until its repository is public; see
+- The adapter's repository and image are private; see
   [images-and-access.md](../images-and-access.md).
+- Since 0.1.0 the adapter refuses a request that has fields it doesn't know (HTTP 400).
+  Systems that send extra fields must drop them.
 - If `SWS_ADAPTER_PROFILE` is empty the adapter stops at start and says so in
   `docker compose logs sws-adapter`.

@@ -8,8 +8,8 @@ SPDX-License-Identifier: MIT
 The `charts/ai4work` Helm chart deploys the same components as Docker Compose. Every
 component is off by default; you turn on what you need in your own values file.
 
-You need: a Kubernetes cluster, `kubectl` and Helm 3, and (while the images are private)
-an image pull secret, see [images-and-access.md](images-and-access.md).
+You need: a Kubernetes cluster, `kubectl` and Helm 3, and, for the images that are still
+private, an image pull secret, see [images-and-access.md](images-and-access.md).
 
 ## 1. Create a namespace
 

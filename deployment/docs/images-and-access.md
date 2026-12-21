@@ -9,12 +9,18 @@ By default the deployment pulls the images each component team publishes to the 
 Container Registry (`ghcr.io/ai4work-project/...`). If an image is not published or you
 cannot pull it, build it from source instead: see [building-images.md](building-images.md).
 
-## While the images are private
+## Which images need a login
 
-Until the AI4Work repositories and their images are public, pulling needs a GitHub
-account that can see them, and a personal access token with only the
-**`read:packages`** permission (GitHub → Settings → Developer settings → Personal access
-tokens).
+A public repository does not make its image public: each image has its own visibility.
+
+| Image | Pull without a login |
+|---|---|
+| Sliding work sharing | yes |
+| Pilot-to-SWS adapter, semantic bus, context awareness, LTA-SHARP, ARCH, what-if tool | no |
+
+For the others you need a GitHub account that can see them, and a personal access token
+with only the **`read:packages`** permission (GitHub → Settings → Developer settings →
+Personal access tokens).
 
 Docker Compose:
 
@@ -24,14 +30,15 @@ docker login ghcr.io -u <your GitHub user name>
 
 Paste the token when asked for the password. Docker remembers it.
 
-Kubernetes: create a pull secret and add it to every component in your values file
-(`<component>.imagePullSecrets: [{name: ghcr-pull}]`, and `semanticBus.imagePullSecrets`).
+Kubernetes: create a pull secret and add it to every component that needs one, in your
+values file (`<component>.imagePullSecrets: [{name: ghcr-pull}]`, and
+`semanticBus.imagePullSecrets`).
 
 ```bash
 kubectl -n ai4work create secret docker-registry ghcr-pull --docker-server=ghcr.io --docker-username=<your GitHub user name> --docker-password=<token>
 ```
 
-Once the images are public, no login is needed.
+When a team makes its image public, that image needs no login any more.
 
 ## Shared services
 
