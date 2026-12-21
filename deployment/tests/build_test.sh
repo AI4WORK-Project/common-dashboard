@@ -5,7 +5,7 @@
 source "$(dirname "$0")/lib.sh"
 B=scripts/build-images.sh
 # Every *_REF is given, so the dry run never asks GitHub which tags exist.
-REFS=(SWS_REF=v1.2.0 SWS_ADAPTER_REF=v0.1.0 SEMBUS_REF=v1.0.0 CONTEXT_AWARENESS_REF=main
+REFS=(SWS_REF=v1.2.0 SWS_ADAPTER_REF=v0.1.0 SEMBUS_REF=v1.1.0 CONTEXT_AWARENESS_REF=main
       LTA_SHARP_REF=main LTA_ARCH_REF=main LOGISTICS_SCHEDULER_REF=v1.0.0
       MANUFACTURING_SCHEDULER_REF=v1.0.0 HEALTHCARE_SCHEDULER_REF=v1.0.0)
 # The same settings Compose gets in these tests; the first value of a key wins, so overrides go first.

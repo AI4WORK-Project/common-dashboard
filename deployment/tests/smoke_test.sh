@@ -67,13 +67,15 @@ else
   bout="$(SEMBUS_TAG="$tag" dc semantic-bus up -d --wait semantic-bus 2>&1)" && ok "semantic bus starts" || fail "semantic bus starts" "$(tail -3 <<<"$bout")"
 fi
 
-# Bus-to-SWS bridge: a validated agriculture message in, an SWS decision out (bridge built from this repository)
+# Agriculture end to end: a raw request -> the bus's agriculture route -> bridge -> SWS's decision
 kt() { dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 "$@"; }
-for t in agri.box.requests.semantic agri.sws.decisions; do kt --create --if-not-exists --topic "$t" --partitions 1 >/dev/null 2>&1; done
-bout="$(SWS_SCENARIO=agriculture dc "$PROFILES" up -d --wait sws sws-bus-bridge 2>&1)" && ok "bridge starts with SWS (agriculture)" || fail "bridge starts with SWS (agriculture)" "$(tail -3 <<<"$bout")"
-msg='{"@context":{"agri":"https://ontology.ai4work.eu/agri#"},"@graph":[{"@id":"d:agri/transport/box-0017","agri:boxId":"box-0017","agri:distanceToCollectionPoint":{"@value":"250"}},{"@id":"d:agri/worker/w-03","agri:fatigueLevel":{"@value":"80"}},{"@id":"d:agri/drone/d-1","agri:batteryLevel":{"@value":"80"},"agri:isAvailable":{"@value":"true"}}]}'
-printf '%s\n' "$msg" | dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic agri.box.requests.semantic >/dev/null 2>&1
+for t in agri.box.requests agri.box.requests.semantic agri.sws.decisions; do kt --create --if-not-exists --topic "$t" --partitions 1 >/dev/null 2>&1; done
+aout="$(SEMBUS_TAG="$tag" SEMBUS_ENABLE_ROUTES=agriculture-box-transport SWS_SCENARIO=agriculture \
+  dc "$PROFILES" up -d --wait semantic-bus sws sws-bus-bridge 2>&1)" && ok "bus (agriculture route), SWS and bridge start" \
+  || fail "bus (agriculture route), SWS and bridge start" "$(tail -3 <<<"$aout")"
+req='{"boxId":"box-0017","harvestedAt":"2026-12-21T09:14:05Z","distanceToCollectionPointM":250,"worker":{"id":"w-03","fatigueLevel":80},"drone":{"id":"d-1","batteryLevel":80,"available":true}}'
+printf '%s\n' "$req" | dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic agri.box.requests >/dev/null 2>&1
 dec="$(dc semantic-bus exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic agri.sws.decisions \
-  --from-beginning --max-messages 1 --timeout-ms 90000 2>/dev/null)"
-[[ "$dec" == *'"id": "box-0017"'*'"droneShouldCarryTheBox"'* ]] && ok "bridge publishes SWS's decision" || fail "bridge publishes SWS's decision" "$dec"
+  --from-beginning --max-messages 1 --timeout-ms 120000 2>/dev/null)"
+[[ "$dec" == *'"id": "box-0017"'*'"droneShouldCarryTheBox"'* ]] && ok "agriculture request gets SWS's decision" || fail "agriculture request gets SWS's decision" "$dec"
 finish

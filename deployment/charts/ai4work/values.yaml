@@ -44,7 +44,7 @@ keycloak:
 # All of its settings can be set here; see its values.yaml.
 semanticBus:
   enabled: false
-  image: {repository: ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline, tag: 1.0.0}
+  image: {repository: ghcr.io/ai4work-project/ai4work-semantic-bus-pipeline, tag: 1.1.0}
   kafka:
     bootstrapServers: "ai4work-kafka:9092"
   enableRoutes: ""   # shipped routes to switch on, e.g. agriculture-box-transport (bus 1.1.0 or later); add their topics to kafka.topics
