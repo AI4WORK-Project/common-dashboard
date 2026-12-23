@@ -114,7 +114,9 @@ Periscope is installed separately, in its own namespace, from its own chart. It 
 part of the `ai4work` chart. Its code and chart are in the `periscope/` folder at the root
 of this repository; the commands below run from `deployment/`.
 
-Build its image and push it to a registry your cluster can pull from:
+Its chart uses the image `ghcr.io/ai4work-project/periscope:0.1.0`, published with the
+first kit release after v1.0.0. If you cannot pull it, or you changed the code, build it
+and push it to a registry your cluster can pull from:
 
 ```bash
 PERISCOPE_TAG=0.1.0 scripts/build-images.sh periscope
@@ -135,7 +137,8 @@ helm install periscope ../periscope/deploy/chart/periscope -n periscope -f ~/ai4
 
 In `periscope-values.yaml` (outside this repository):
 
-- `image.repository`: `<your-registry>/periscope` and `image.tag`;
+- only if you built the image yourself: `image.repository` (`<your-registry>/periscope`)
+  and `image.tag`;
 - the host names for Periscope and its Keycloak (Ingress), matching your DNS;
 - **your own passwords**: `auth.clientSecret`, `keycloak.adminPassword` and
   `keycloak.postgres.password` have no defaults, and the chart refuses to install

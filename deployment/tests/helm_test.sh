@@ -183,6 +183,8 @@ PS=(--set auth.clientSecret=t-client --set keycloak.adminPassword=t-admin --set 
 out="$(helm lint "$P" "${PS[@]}" 2>&1)" && ok "periscope chart: helm lint" || fail "periscope chart: helm lint" "$(tail -3 <<<"$out")"
 pr="$(helm template periscope "$P" -n periscope "${PS[@]}" --set-file toolManifests.mongodb=../periscope/deploy/manifests/mongodb.yaml 2>&1)"
 assert_has "periscope chart renders the server" "$pr" "kind: Deployment"
+pv="$(sed -n 's/^appVersion: "\(.*\)"$/\1/p' "$P/Chart.yaml")"   # the version the release workflow publishes
+assert_has "periscope chart uses the image the release publishes" "$pr" "image: \"ghcr.io/ai4work-project/periscope:${pv:?}\""
 assert_has "periscope chart carries the given tool manifest" "$pr" "mongodb"
 
 # Security defaults of the Periscope chart
