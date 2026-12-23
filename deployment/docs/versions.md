@@ -23,7 +23,7 @@ Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yam
 | Logistics scheduler | 1.0.0 | released 2026-12-16; public image |
 | Manufacturing scheduler | 1.0.0 | released 2026-12-16; public image |
 | Healthcare scheduler | 1.0.0 | released 2026-12-16; public image |
-| Periscope (Kubernetes only) | 0.1.0 | built from source in this repository (`scripts/build-images.sh periscope`) and installed on a local cluster; no published image yet |
+| Periscope (Kubernetes only) | 0.1.0 | built from source in this repository (`scripts/build-images.sh periscope`) and installed on a local cluster; image published from the first kit release after v1.0.0 |
 | Kafka | apache/kafka 4.3.2 | started; topics created; login checked |
 | RabbitMQ | 4.2.1-management-alpine | started healthy |
 | Postgres | 18.1 | started healthy |

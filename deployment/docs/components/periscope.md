@@ -16,7 +16,7 @@ deployment.
 |---|---|
 | Source | [`periscope/`](../../../periscope) in this repository (Go server and React web app) |
 | Chart | [`periscope/deploy/chart/periscope`](../../../periscope/deploy/chart/periscope) |
-| Image | `ghcr.io/ai4work-project/periscope:<tag>`, built with `scripts/build-images.sh periscope` |
+| Image | `ghcr.io/ai4work-project/periscope:<version>`, published from the first kit release after v1.0.0; or build it with `scripts/build-images.sh periscope` |
 | Manual | [`periscope/docs/manual.md`](../../../periscope/docs/manual.md) |
 | Needs | Keycloak (bundled in its chart) and an Ingress for Periscope and Keycloak |
 

@@ -3,8 +3,8 @@
 # Default values for the Periscope chart.
 
 image:
-  repository: periscope
-  tag: "0.1.0"
+  repository: ghcr.io/ai4work-project/periscope
+  tag: "0.1.0"   # keep equal to appVersion in Chart.yaml: the release publishes that version
   pullPolicy: IfNotPresent
 
 # Demo deployments: use the pod's own ServiceAccount as the default

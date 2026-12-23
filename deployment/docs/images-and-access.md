@@ -16,7 +16,8 @@ A public repository does not make its image public: each image has its own visib
 | Image | Pull without a login |
 |---|---|
 | Sliding work sharing; logistics, manufacturing and healthcare schedulers | yes |
-| Bus-to-SWS bridge | yes, from the kit's first release; until then Compose builds it from this repository |
+| Bus-to-SWS bridge | yes |
+| Periscope | published from the first kit release after v1.0.0; until then [build it](building-images.md) |
 | Pilot-to-SWS adapter, semantic bus, context awareness, LTA-SHARP, ARCH, what-if tool | no |
 
 For the others you need a GitHub account that can see them, and a personal access token
