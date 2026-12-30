@@ -18,7 +18,8 @@ A public repository does not make its image public: each image has its own visib
 | Sliding work sharing; logistics, manufacturing and healthcare schedulers | yes |
 | Bus-to-SWS bridge | yes |
 | Periscope | published from kit release v1.0.1; until then [build it](building-images.md) |
-| Pilot-to-SWS adapter, semantic bus, context awareness, LTA-SHARP, ARCH, what-if tool | no |
+| Pilot-to-SWS adapter, semantic bus, context awareness, ARCH, what-if tool | no |
+| LTA-SHARP | not in a registry: [load it](components/lta-sharp.md#first-start) from its release, which needs no login |
 
 For the others you need a GitHub account that can see them, and a personal access token
 with only the **`read:packages`** permission (GitHub → Settings → Developer settings →

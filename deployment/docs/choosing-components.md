@@ -24,7 +24,7 @@ COMPOSE_PROFILES=sws-adapter,semantic-bus
 | `semantic-bus` | `kafka`, `kafka-topics` | `KAFKA_EXTERNAL_PASSWORD` if your own systems publish to Kafka |
 | `context-awareness` | `rabbitmq`, `context-awareness-config` | `RABBITMQ_PASSWORD`, `CONTEXT_AWARENESS_TOKEN` |
 | `lta-sharp` | — | (optional) `LTA_SHARP_JAVA_MEM` |
-| `lta-arch` | — | — |
+| `lta-arch` | `lta-arch-adaptation` | (optional) `OLLAMA_URL`, for plan explanations |
 | `what-if-tool` | `postgres`, `what-if-api`, `what-if-ui`, `what-if-gateway` | `POSTGRES_PASSWORD`, `WHATIF_JWT_SECRET`, `WHATIF_PUBLIC_URL`, `OLLAMA_URL` |
 | `logistics-scheduler` | — | — (optional) `LOGISTICS_SCHEDULER_KAFKA_TOPIC`, with `semantic-bus` |
 | `manufacturing-scheduler` | — | — (optional) `MANUFACTURING_SCHEDULER_KAFKA_TOPIC`, with `semantic-bus` |
@@ -92,7 +92,7 @@ characters like `& < > " @ :` would break the configuration.
 | `SEMBUS_TAG` | `1.1.0` |
 | `SWS_BUS_BRIDGE_TAG` | `1.0.1` |
 | `CONTEXT_AWARENESS_TAG` | `PENDING` |
-| `LTA_SHARP_TAG` | `PENDING` |
+| `LTA_SHARP_TAG` | `1.0` |
 | `LTA_ARCH_TAG` | `PENDING` |
 | `WHATIF_TAG` | `PENDING` |
 | `LOGISTICS_SCHEDULER_TAG` | `1.0.0` |
@@ -113,7 +113,8 @@ Change one only if the port is already used on your machine.
 | `SWS_BUS_BRIDGE_PORT` | 8006 | Bus-to-SWS bridge |
 | `SEMBUS_ADMIN_PORT` | 8082 | Semantic bus admin API |
 | `LTA_SHARP_PORT` | 8001 | LTA-SHARP |
-| `LTA_ARCH_PORT` | 8002 | ARCH |
+| `LTA_ARCH_PORT` | 8002 | ARCH planner |
+| `LTA_ARCH_ADAPTATION_PORT` | 8007 | ARCH adaptation API |
 | `WHATIF_PORT` | 8090 | What-if tool |
 | `LOGISTICS_SCHEDULER_PORT` | 8003 | Logistics scheduler |
 | `MANUFACTURING_SCHEDULER_PORT` | 8004 | Manufacturing scheduler |

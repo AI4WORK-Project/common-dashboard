@@ -31,6 +31,7 @@ With the defaults (`BASE_DOMAIN=localhost`, `GATEWAY_PORT=8088`):
 | http://context-awareness.localhost:8088 | Context awareness | REST API |
 | http://lta-sharp.localhost:8088 | LTA-SHARP planner | Web page and API (`/docs`) |
 | http://lta-arch.localhost:8088 | ARCH planner | Web page and API (`/docs`) |
+| http://lta-arch-adaptation.localhost:8088 | ARCH adaptation | API (`/docs`) |
 | http://what-if.localhost:8088 | What-if tool | Web app |
 | http://logistics-scheduler.localhost:8088 | Logistics scheduler | REST API (`/docs`, `/last_schedule_gantt`) |
 | http://manufacturing-scheduler.localhost:8088 | Manufacturing scheduler | REST API (`/docs`, `/last_schedule_gantt`) |

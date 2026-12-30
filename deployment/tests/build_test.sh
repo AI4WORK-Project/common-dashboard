@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib.sh"
 B=scripts/build-images.sh
 # Every *_REF is given, so the dry run never asks GitHub which tags exist.
 REFS=(SWS_REF=v1.2.0 SWS_ADAPTER_REF=v0.1.0 SEMBUS_REF=v1.1.0 CONTEXT_AWARENESS_REF=main
-      LTA_SHARP_REF=main LTA_ARCH_REF=main LOGISTICS_SCHEDULER_REF=v1.0.0
+      LTA_SHARP_REF=v1.0 LTA_ARCH_REF=main LOGISTICS_SCHEDULER_REF=v1.0.0
       MANUFACTURING_SCHEDULER_REF=v1.0.0 HEALTHCARE_SCHEDULER_REF=v1.0.0)
 # The same settings Compose gets in these tests; the first value of a key wins, so overrides go first.
 ENVS="$(mktemp)"; cat tests/test.env .env.example > "$ENVS"; trap 'rm -f "$ENVS"' EXIT
@@ -22,7 +22,7 @@ has "sws: built as amd64, like the Compose file pins it" "$out" "--platform linu
 has "sws: jar built with Maven first" "$out" "mvn -B -DskipTests package"
 
 # The image each component is built as must be the one Compose runs.
-for c in sws sws-adapter semantic-bus context-awareness lta-sharp lta-arch logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
+for c in sws sws-adapter semantic-bus context-awareness lta-sharp logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
   img="$(GITHUB_PACKAGES_TOKEN=x GITHUB_PACKAGES_USER=u dry "$c" | sed -n 's/^image: //p')"
   [ -n "$img" ] && grep -q "\"image\": \"$img\"" <<<"$(dc "$c" config --format json 2>&1)" \
     && ok "$c: builds the image Compose uses ($img)" || fail "$c: builds the image Compose uses" "built [$img]"
@@ -39,9 +39,20 @@ out="$(dry periscope)"
 has "periscope: built from this repository's periscope folder" "$out" "docker build -t ghcr.io/ai4work-project/periscope:local ../periscope"
 lacks "periscope: nothing fetched" "$out" "git -C"
 
-for c in lta-sharp lta-arch logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
+for c in lta-arch logistics-scheduler manufacturing-scheduler healthcare-scheduler; do
   has "$c: built as amd64 (its dependencies are amd64-only)" "$(dry "$c")" "--platform linux/amd64"
 done
+
+out="$(dry lta-sharp)"
+has "lta-sharp: downloads the release's image" "$out" "/lta-sharp/releases/download/v1.0/sharp-planner.tar.gz"
+has "lta-sharp: gives it the name Compose uses" "$out" "docker tag sharp-planner:1.0 ghcr.io/ai4work-project/lta-sharp:"
+out="$(dry lta-arch)"
+has "lta-arch: fetches EvoChecker" "$out" "submodule update --init"
+rendered="$(dc lta-arch config --format json 2>&1)"
+for img in $(sed -n 's/^image: //p' <<<"$out"); do
+  grep -q "\"image\": \"$img\"" <<<"$rendered" && ok "lta-arch: builds an image Compose uses ($img)" || fail "lta-arch: builds an image Compose uses" "built [$img]"
+done
+[ "$(grep -c '^image: ' <<<"$out")" -eq 2 ] && ok "lta-arch: planner and adaptation" || fail "lta-arch: planner and adaptation" "$out"
 
 out="$(dry sws-adapter)"
 has "sws-adapter also builds SWS, which it needs" "$out" "image: ghcr.io/ai4work-project/sliding-work-sharing:"

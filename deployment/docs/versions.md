@@ -17,8 +17,8 @@ Image tags are pinned in `.env.example` (Compose) and `charts/ai4work/values.yam
 | Bus-to-SWS bridge | 1.0.1 | part of this kit and tagged with its version (no change since 1.0.0); image published when the kit is tagged v1.0.1; checked end to end with SWS 1.2.0 (agriculture) in the smoke test |
 | Semantic message bus | 1.1.0 | released 2026-12-21: adds the agriculture route (off by default) and `SEMBUS_ENABLE_ROUTES`; checked here end to end with the bridge and SWS in the smoke test |
 | Context awareness | — | only an unversioned image exists (`PENDING`) |
-| LTA-SHARP | — | no image yet (`PENDING`) |
-| ARCH | — | no image yet (`PENDING`) |
+| LTA-SHARP | 1.0 | released 2026-12-23; its image is a file of the release (`scripts/build-images.sh lta-sharp`); three tasks of its example planned through the gateway with 8 GB; the full nine-task example did not finish with 8 GB and was not run with more |
+| ARCH | commit `83ff897` (2026-12-25) | no release yet (`PENDING`); built from source here, both services; an example mission planned and verified through the gateway |
 | What-if tool | — | no image yet (`PENDING`) |
 | Logistics scheduler | 1.0.0 | released 2026-12-16; public image |
 | Manufacturing scheduler | 1.0.0 | released 2026-12-16; public image |

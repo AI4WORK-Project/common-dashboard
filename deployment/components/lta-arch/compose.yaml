@@ -1,12 +1,38 @@
 # SPDX-FileCopyrightText: 2026 AI4Work Project contributors
 # SPDX-License-Identifier: MIT
-# ARCH hybrid planner: verified task plans, plan adaptation and plan explanations.
-# UI and API at http://localhost:${LTA_ARCH_PORT}.
+# ARCH: verified task plans for people and robots, adapted while the mission runs.
+#   lta-arch             planner: web page and API at http://localhost:${LTA_ARCH_PORT}
+#   lta-arch-adaptation  adapts a running plan: API at http://localhost:${LTA_ARCH_ADAPTATION_PORT}/docs
+# Both work on the same data folder (/app/data), so they share a volume.
 services:
   lta-arch:
     image: ghcr.io/ai4work-project/lta-arch:${LTA_ARCH_TAG}
-    platform: linux/amd64  # its planner dependency (up-aries) ships no Linux ARM binary; Apple Silicon runs it emulated
+    platform: linux/amd64  # EvoChecker's libraries are built for amd64; Apple Silicon runs it emulated
     profiles: [lta-arch]
     restart: unless-stopped
+    environment:
+      ARCH_OLLAMA_HOST: ${OLLAMA_URL}   # only for plan explanations
+    extra_hosts:
+      - host.docker.internal:host-gateway  # lets Linux reach an Ollama running on the host
+    volumes:
+      - lta-arch-data:/app/data
     ports:
-      - "${BIND_ADDRESS:-127.0.0.1}:${LTA_ARCH_PORT}:8001"  # the container listens on 8001, like lta-sharp; the host port differs
+      - "${BIND_ADDRESS:-127.0.0.1}:${LTA_ARCH_PORT}:8000"
+
+  lta-arch-adaptation:
+    image: ghcr.io/ai4work-project/lta-arch-adaptation:${LTA_ARCH_TAG}
+    platform: linux/amd64  # built together with the planner
+    profiles: [lta-arch]
+    restart: unless-stopped
+    depends_on: [lta-arch]
+    environment:
+      ARCH_PLANNER_URL: http://lta-arch:8000
+    volumes:
+      - lta-arch-data:/app/data
+      - lta-arch-logs:/app/logs   # every change and the adaptation chosen for it
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LTA_ARCH_ADAPTATION_PORT}:8001"
+
+volumes:
+  lta-arch-data:
+  lta-arch-logs:

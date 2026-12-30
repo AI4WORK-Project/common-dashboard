@@ -117,14 +117,24 @@ build_context_awareness() {
 
 build_lta_sharp() {
   local tag img dir; tag="$(tag_of LTA_SHARP)"; img="$REGISTRY/lta-sharp:$tag"; announce "$img"
-  dir="$(fetch lta-sharp LTA_SHARP "$tag")"
-  run docker build --platform linux/amd64 -t "$img" "$dir"
+  # Its repository has no source: each release carries the image as a file (sharp-planner:<tag>).
+  local ref="${LTA_SHARP_REF:-v$tag}"; dir="$BUILD_DIR/lta-sharp-$ref"
+  run mkdir -p "$dir"
+  run curl -fL --retry 3 -o "$dir/sharp-planner.tar.gz" "https://github.com/AI4WORK-Project/lta-sharp/releases/download/$ref/sharp-planner.tar.gz" >&2 \
+    || die "cannot download LTA-SHARP release $ref"
+  run docker load -i "$dir/sharp-planner.tar.gz"
+  run docker tag "sharp-planner:${ref#v}" "$img"
 }
 
 build_lta_arch() {
-  local tag img dir; tag="$(tag_of LTA_ARCH)"; img="$REGISTRY/lta-arch:$tag"; announce "$img"
+  local tag planner adaptation dir; tag="$(tag_of LTA_ARCH)"
+  planner="$REGISTRY/lta-arch:$tag"; adaptation="$REGISTRY/lta-arch-adaptation:$tag"
   dir="$(fetch lta-arch LTA_ARCH "$tag")"
-  run docker build --platform linux/amd64 -t "$img" "$dir"   # up-aries has no Linux ARM binary
+  run git -C "$dir" submodule update --init --depth 1 >&2 || die "cannot fetch EvoChecker, which the ARCH planner needs"
+  announce "$planner"
+  run docker build --platform linux/amd64 -t "$planner" "$dir/ARCH_planner"   # EvoChecker's libraries are amd64
+  announce "$adaptation"
+  run docker build --platform linux/amd64 -t "$adaptation" "$dir/ARCH_adaptation"
 }
 
 # The bridge's source is in this repository (components/sws-bus-bridge): nothing to fetch.

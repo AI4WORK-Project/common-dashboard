@@ -14,4 +14,9 @@ spec:
     - name: http
       port: {{ .Values.port }}
       targetPort: http
+    {{- range .Values.extraPorts }}
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .name }}
+    {{- end }}
 {{- end }}
