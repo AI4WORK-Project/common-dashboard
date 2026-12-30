@@ -92,17 +92,29 @@ contextAwareness:
 
 ltaSharp:
   enabled: false
-  image: {repository: ghcr.io/ai4work-project/lta-sharp, tag: PENDING}
+  image: {repository: ghcr.io/ai4work-project/lta-sharp, tag: "1.0"}
   port: 8001
   nodeSelector: {kubernetes.io/arch: amd64}
   env: {PRISM_JAVAMAXMEM: 8g}
   persistence: {enabled: true, size: 5Gi, mountPath: /var/lib/sharp/uploads}
   resources: {requests: {memory: 10Gi}}
 
-ltaArch:
+ltaArch:   # ARCH: the planner (port 8000), and the adaptation service (8001) in the same pod: they share a data folder
   enabled: false
   image: {repository: ghcr.io/ai4work-project/lta-arch, tag: PENDING}
-  port: 8001
+  port: 8000
+  nodeSelector: {kubernetes.io/arch: amd64}
+  env: {ARCH_OLLAMA_HOST: ""}   # only for plan explanations: where your Ollama runs, e.g. http://ollama.ai-tools:11434
+  persistence: {enabled: true, size: 5Gi, mountPath: /app/data}
+  extraPorts: [{name: adaptation, port: 8001}]
+  extraContainers:
+    - name: lta-arch-adaptation
+      image: "{{ .Values.image.repository }}-adaptation:{{ .Values.image.tag }}"
+      ports: [{name: adaptation, containerPort: 8001}]
+      env: [{name: ARCH_PLANNER_URL, value: "http://localhost:8000"}]
+      volumeMounts:
+        - {name: data, mountPath: /app/data}
+        - {name: data, mountPath: /app/logs, subPath: logs}   # every change and the adaptation chosen for it
 
 logisticsScheduler:   # Logistics scheduler: yard management: which exchange point serves each truck, and when
   enabled: false
@@ -176,7 +188,8 @@ gateway:
     SEMBUS_UPSTREAM: "{{ .Release.Name }}.{{ .Release.Namespace }}.svc.cluster.local:8080"   # that chart names its Service after the release
     CONTEXT_AWARENESS_UPSTREAM: "{{ .Release.Name }}-context-awareness.{{ .Release.Namespace }}.svc.cluster.local:8080"
     LTA_SHARP_UPSTREAM: "{{ .Release.Name }}-lta-sharp.{{ .Release.Namespace }}.svc.cluster.local:8001"
-    LTA_ARCH_UPSTREAM: "{{ .Release.Name }}-lta-arch.{{ .Release.Namespace }}.svc.cluster.local:8001"
+    LTA_ARCH_UPSTREAM: "{{ .Release.Name }}-lta-arch.{{ .Release.Namespace }}.svc.cluster.local:8000"
+    LTA_ARCH_ADAPTATION_UPSTREAM: "{{ .Release.Name }}-lta-arch.{{ .Release.Namespace }}.svc.cluster.local:8001"   # same pod as the planner
     WHATIF_UPSTREAM: "{{ .Release.Name }}-what-if-gateway.{{ .Release.Namespace }}.svc.cluster.local:80"
     LOGISTICS_SCHEDULER_UPSTREAM: "{{ .Release.Name }}-logistics-scheduler.{{ .Release.Namespace }}.svc.cluster.local:5000"
     MANUFACTURING_SCHEDULER_UPSTREAM: "{{ .Release.Name }}-manufacturing-scheduler.{{ .Release.Namespace }}.svc.cluster.local:5000"

@@ -72,9 +72,12 @@ assert_config_ok "sws" "CONTEXT_AWARENESS_TOKEN="
 
 # Task 6: LTA planners; both can run together on different host ports
 assert_services "lta-sharp" "gateway lta-sharp"
-assert_services "lta-arch" "gateway lta-arch"
+assert_services "lta-arch" "gateway lta-arch lta-arch-adaptation"
 assert_rendered_contains "lta-sharp,lta-arch" '"published": "8001"'
 assert_rendered_contains "lta-sharp,lta-arch" '"published": "8002"'
+assert_rendered_contains "lta-arch" '"published": "8007"'
+assert_rendered_contains "lta-arch" '"ARCH_PLANNER_URL": "http://lta-arch:8000"'
+[ "$(dc lta-arch config --format json 2>&1 | grep -o '"target": "/app/data"' | wc -l)" -eq 2 ] && ok "ARCH: both services use the data folder" || fail "ARCH: both services use the data folder"
 assert_rendered_contains "lta-sharp" '"PRISM_JAVAMAXMEM": "8g"'
 assert_rendered_contains "lta-sharp" '"target": "/var/lib/sharp/uploads"'
 
@@ -142,7 +145,7 @@ gw_env="$(dc "" config --format json 2>&1)"
 for v in $(grep -ho '\${[A-Z0-9_]*_UPSTREAM}' charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | tr -d '${}' | sort -u); do
   [[ "$gw_env" == *"\"$v\": "* ]] && ok "[gateway] $v is set" || fail "[gateway] $v is set"
 done
-[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 13 ] && ok "[gateway] 13 built-in routes" || fail "[gateway] 13 built-in routes"
+[ "$(ls charts/ai4work/files/gateway/routes/*.conf.template 2>/dev/null | wc -l)" -eq 14 ] && ok "[gateway] 14 built-in routes" || fail "[gateway] 14 built-in routes"
 grep -q 'proxy_read_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf 2>/dev/null && grep -q 'proxy_send_timeout 1200s;' charts/ai4work/files/gateway/proxy-common.conf \
   && ok "proxy timeouts are 1200s" || fail "proxy timeouts are 1200s"
 # Gateway sign-in: off unless the deployer switches it on

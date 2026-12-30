@@ -22,8 +22,15 @@ docker compose up -d
 ```
 
 Data is kept in named volumes (`kafka-data`, `rabbitmq-data`, `postgres-data`,
-`lta-sharp-uploads`). `docker compose down` keeps them; only `docker compose down -v`
+`lta-sharp-uploads`, `lta-arch-data`, `lta-arch-logs`). `docker compose down` keeps them; only `docker compose down -v`
 deletes them.
+
+### From kit v1.0.0
+
+ARCH is now two services. In `.env`, add `LTA_ARCH_ADAPTATION_PORT=8007`, and build its images
+again ([lta-arch.md](components/lta-arch.md#first-start)). LTA-SHARP is now released: set
+`LTA_SHARP_TAG=1.0`, remove `LTA_SHARP_REF` and load it
+([lta-sharp.md](components/lta-sharp.md#first-start)).
 
 ## Kubernetes
 

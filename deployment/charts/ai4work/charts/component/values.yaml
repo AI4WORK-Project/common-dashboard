@@ -8,6 +8,10 @@ image:
 imagePullSecrets: []
 # Container port, also the Service port.
 port: 8080
+# More containers in the same pod (Helm templates allowed; the persistence volume is named data),
+# and the ports they add to the Service: [{name, port}], where name is a container port's name.
+extraContainers: []
+extraPorts: []
 command: []
 args: []
 # Plain environment variables. Values may use Helm templates (e.g. {{ .Release.Name }}).

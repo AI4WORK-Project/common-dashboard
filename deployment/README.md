@@ -23,7 +23,7 @@ repository contains no pilot or site data.
 | [Semantic message bus](docs/components/semantic-bus.md) | `semantic-bus` | Turns Kafka messages into validated, ontology-typed JSON-LD | http://localhost:8082 (admin) |
 | [Context awareness](docs/components/context-awareness.md) | `context-awareness` | Monitors data sources and publishes context events | — |
 | [LTA-SHARP planner](docs/components/lta-sharp.md) | `lta-sharp` | Optimal human-robot task plans (PRISM) | http://localhost:8001 |
-| [ARCH planner](docs/components/lta-arch.md) | `lta-arch` | Verified, adaptable task plans with explanations | http://localhost:8002 |
+| [ARCH planner](docs/components/lta-arch.md) | `lta-arch` | Verified, adaptable task plans with explanations | http://localhost:8002, adaptation API http://localhost:8007 |
 | [What-if tool](docs/components/what-if-tool.md) | `what-if-tool` | Compare alternative scenarios, with optional AI assistance | http://localhost:8090 |
 | [Logistics scheduler](docs/components/logistics-scheduler.md) | `logistics-scheduler` | Yard plan: which exchange point serves each truck, and when | http://localhost:8003 |
 | [Manufacturing scheduler](docs/components/manufacturing-scheduler.md) | `manufacturing-scheduler` | Packaging machine refills, grouped to interrupt operators less | http://localhost:8004 |

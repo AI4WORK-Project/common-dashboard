@@ -83,6 +83,14 @@ assert_eq "schedulers listen on 5000" "$(grep -c 'containerPort: 5000' <<<"$sch"
 assert_eq "schedulers on amd64 nodes" "$(grep -c 'kubernetes.io/arch: amd64' <<<"$sch")" 3
 ! grep -q KAFKA_BOOTSTRAP_SERVER <<<"$sch" && ok "schedulers: Kafka off by default" || fail "schedulers: Kafka off by default"
 
+# ARCH: planner and adaptation in one pod, sharing the data folder
+ar="$(render --set ltaArch.enabled=true --set ltaArch.image.tag=t --set ltaArch.image.repository=r/lta-arch)"
+assert_has "ARCH planner image" "$ar" 'image: "r/lta-arch:t"'
+assert_has "ARCH adaptation image follows the planner's" "$ar" "image: 'r/lta-arch-adaptation:t'"
+assert_eq "both ARCH containers mount the data folder" "$(grep -c 'mountPath: /app/data' <<<"$ar")" 2
+assert_has "adaptation port on the Service" "$ar" "targetPort: adaptation"
+assert_eq "other components get no extra port" "$(grep -c 'targetPort: adaptation' <<<"$all")" 1
+
 # Bus-to-SWS bridge, SWS readiness, bus routes switched on at deployment
 br="$(render --set sws.enabled=true --set sws.configFrom.configMap=c --set swsBusBridge.enabled=true \
   --set semanticBus.enabled=true --set semanticBus.enableRoutes=agriculture-box-transport --set 'kafka.topics[0]=agri.box.requests 1')"

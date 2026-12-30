@@ -60,8 +60,8 @@ place **outside** this repository, for example `~/ai4work/my-values.yaml`, and e
 | Bus-to-SWS bridge | `swsBusBridge` | `sws` and `semanticBus` on; its topics in `kafka.topics`, see [sws-bus-bridge.md](components/sws-bus-bridge.md#the-agriculture-scenario-end-to-end) |
 | Semantic bus | `semanticBus` | `kafka.topics`; `semanticBus.enableRoutes` for a route that is off by default |
 | Context awareness | `contextAwareness` | `secrets.rabbitmqPassword`, `contextAwareness.configFrom.secret` |
-| LTA-SHARP | `ltaSharp` | a node with 10 GB+ memory (amd64) |
-| ARCH | `ltaArch` | — |
+| LTA-SHARP | `ltaSharp` | a node with 10 GB+ memory (amd64); push its image to your registry first, see [building-images.md](building-images.md#on-kubernetes) |
+| ARCH | `ltaArch` | an amd64 node; both images built and pushed to your registry, see [building-images.md](building-images.md#on-kubernetes) |
 | Schedulers | `logisticsScheduler`, `manufacturingScheduler`, `healthcareScheduler` | an amd64 node; Kafka optional, see [the scheduler pages](components/logistics-scheduler.md#requests-through-kafka) |
 | What-if tool | `whatIfUi`, `whatIfApi`, `whatIfGateway` | `secrets.postgresPassword`, `secrets.whatIfJwtSecret`, `whatIfApi.publicUrl`, `whatIfGateway.env.OLLAMA_URL` |
 | Sign-in at the gateway | `gateway.auth`, `keycloak` | `secrets.authClientSecret`, `secrets.authCookieSecret`, `keycloak.adminPassword`, `keycloak.postgres.password`; see [gateway-sign-in.md](gateway-sign-in.md#on-kubernetes) |
