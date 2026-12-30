@@ -68,7 +68,7 @@ LTA-SHARP, LTA-ARCH), set `<X>_TAG=local` and `<X>_REF=main`, or the commit you 
 | `lta-sharp` | lta-sharp | Compiles the PRISM model checker: the longest build. **Build it on an amd64 (x86-64) machine**: its Dockerfile only supports amd64, and under emulation on Apple Silicon its compile step fails |
 | `lta-arch` | lta-arch | Its Dockerfile. Built for amd64: its planner dependency has no Linux ARM version. Slow on Apple Silicon (emulation) |
 | `logistics-scheduler`, `manufacturing-scheduler`, `healthcare-scheduler` | the repository of the same name | Its Dockerfile, built for amd64 like the published image. Their images are public, so you only need this without internet access to GitHub's registry |
-| `periscope` | `periscope/` in this repository | Its Dockerfile, nothing downloaded. Kubernetes only: push the image to a registry your cluster can pull from ([kubernetes.md](kubernetes.md#periscope)). Tag from `PERISCOPE_TAG`, default `local` |
+| `periscope` | `periscope/` in this repository | Its Dockerfile, nothing downloaded. Kubernetes only. Needed only if you cannot pull the published image or changed the code: push yours to a registry your cluster can pull from ([kubernetes.md](kubernetes.md#periscope)). Tag from `PERISCOPE_TAG`, default `local` |
 | `what-if-tool` | what_if_tool | Two images, each starting from its folder's Dockerfile: the web app is then built into static files served by nginx, and the backend gets the database schema and start step. Both additions are in `components/what-if-tool/`. Prefix `WHATIF`; the repository's git tags are `1.0`, `1.1`, … |
 
 ## Building on one machine, running on another

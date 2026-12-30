@@ -9,6 +9,8 @@ RELEASE ?= periscope
 NAMESPACE ?= periscope
 VALUES ?=
 
+IMAGE_TAG := $(lastword $(subst :, ,$(IMAGE)))
+
 ifeq ($(REGISTRY),)
  IMAGE_FULL := $(IMAGE)
 else
@@ -33,7 +35,9 @@ chart-lint:
 	helm lint $(CHART)
 
 deploy:
-	helm upgrade --install $(RELEASE) $(CHART) -n $(NAMESPACE) --create-namespace $(VALUES)
+	@# deploy the image built here, not the chart's published default; VALUES can still override it
+	printf 'image: {repository: "%s", tag: "%s"}\n' '$(patsubst %:$(IMAGE_TAG),%,$(IMAGE_FULL))' '$(IMAGE_TAG)' | \
+	  helm upgrade --install $(RELEASE) $(CHART) -n $(NAMESPACE) --create-namespace -f - $(VALUES)
 
 redeploy: build-image import-k3d deploy
 	kubectl -n $(NAMESPACE) rollout restart deploy/$(RELEASE)-periscope

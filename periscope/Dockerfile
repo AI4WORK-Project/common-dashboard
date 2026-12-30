@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Unparallel Innovation, Lda.
 # SPDX-License-Identifier: MIT
 # ---- SPA build ------------------------------------------------------------
-FROM node:22-alpine AS shell
+# The build stages run on the building machine's own CPU; Go cross-compiles for the target.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS shell
 WORKDIR /src
 COPY shell/package.json shell/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -9,12 +10,13 @@ COPY shell/ ./
 RUN npm run build
 
 # ---- server build ----------------------------------------------------------
-FROM golang:1.27-alpine AS server
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS server
+ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/periscope ./cmd/server
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/periscope ./cmd/server
 
 # ---- runtime ----------------------------------------------------------------
 FROM alpine:3.20

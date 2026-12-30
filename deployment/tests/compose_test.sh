@@ -45,7 +45,7 @@ assert_rendered_contains "sws" ':1F90 [0-9A-F]+:[0-9A-F]+ 0A '
 
 # Bus-to-SWS bridge: starts SWS, built here until published, agriculture defaults, overridable
 assert_services "sws-bus-bridge" "gateway sws sws-bus-bridge"
-assert_rendered_contains "sws-bus-bridge" '"image": "ghcr.io/ai4work-project/sws-bus-bridge:1.0.0"'
+assert_rendered_contains "sws-bus-bridge" '"image": "ghcr.io/ai4work-project/sws-bus-bridge:1.0.1"'
 assert_rendered_contains "sws-bus-bridge" 'components/sws-bus-bridge'
 assert_rendered_contains "sws-bus-bridge" '"published": "8006"'
 assert_rendered_contains "sws-bus-bridge" '"BRIDGE_INPUT_TOPIC": "agri.box.requests.semantic"'

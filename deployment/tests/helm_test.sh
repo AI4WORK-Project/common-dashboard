@@ -87,7 +87,7 @@ assert_eq "schedulers on amd64 nodes" "$(grep -c 'kubernetes.io/arch: amd64' <<<
 br="$(render --set sws.enabled=true --set sws.configFrom.configMap=c --set swsBusBridge.enabled=true \
   --set semanticBus.enabled=true --set semanticBus.enableRoutes=agriculture-box-transport --set 'kafka.topics[0]=agri.box.requests 1')"
 assert_has "bridge Service" "$br" "name: ai4work-sws-bus-bridge"
-assert_has "bridge image pinned" "$br" 'image: "ghcr.io/ai4work-project/sws-bus-bridge:1.0.0"'
+assert_has "bridge image pinned" "$br" 'image: "ghcr.io/ai4work-project/sws-bus-bridge:1.0.1"'
 assert_has "bridge ready on /health" "$br" "path: /health"
 assert_has "bridge calls this release's SWS" "$br" 'value: "http://ai4work-sws:8080"'
 assert_has "SWS ready once it listens" "$(grep -A1 'tcpSocket:$' <<<"$br")" "port: http"
@@ -183,6 +183,8 @@ PS=(--set auth.clientSecret=t-client --set keycloak.adminPassword=t-admin --set 
 out="$(helm lint "$P" "${PS[@]}" 2>&1)" && ok "periscope chart: helm lint" || fail "periscope chart: helm lint" "$(tail -3 <<<"$out")"
 pr="$(helm template periscope "$P" -n periscope "${PS[@]}" --set-file toolManifests.mongodb=../periscope/deploy/manifests/mongodb.yaml 2>&1)"
 assert_has "periscope chart renders the server" "$pr" "kind: Deployment"
+pv="$(sed -n 's/^appVersion: "\(.*\)"$/\1/p' "$P/Chart.yaml")"   # the version the release workflow publishes
+assert_has "periscope chart uses the image the release publishes" "$pr" "image: \"ghcr.io/ai4work-project/periscope:${pv:?}\""
 assert_has "periscope chart carries the given tool manifest" "$pr" "mongodb"
 
 # Security defaults of the Periscope chart

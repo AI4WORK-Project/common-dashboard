@@ -69,7 +69,7 @@ swsAdapter:
 
 swsBusBridge:   # Bus-to-SWS bridge: validated messages from the semantic bus -> SWS -> a decisions topic
   enabled: false
-  image: {repository: ghcr.io/ai4work-project/sws-bus-bridge, tag: "1.0.0"}
+  image: {repository: ghcr.io/ai4work-project/sws-bus-bridge, tag: "1.0.1"}
   port: 8080
   readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5}
   # Empty BRIDGE_* values keep the agriculture scenario's (docs/components/sws-bus-bridge.md).
