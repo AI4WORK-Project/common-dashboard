@@ -87,7 +87,7 @@ assert_eq "schedulers on amd64 nodes" "$(grep -c 'kubernetes.io/arch: amd64' <<<
 br="$(render --set sws.enabled=true --set sws.configFrom.configMap=c --set swsBusBridge.enabled=true \
   --set semanticBus.enabled=true --set semanticBus.enableRoutes=agriculture-box-transport --set 'kafka.topics[0]=agri.box.requests 1')"
 assert_has "bridge Service" "$br" "name: ai4work-sws-bus-bridge"
-assert_has "bridge image pinned" "$br" 'image: "ghcr.io/ai4work-project/sws-bus-bridge:1.0.0"'
+assert_has "bridge image pinned" "$br" 'image: "ghcr.io/ai4work-project/sws-bus-bridge:1.0.1"'
 assert_has "bridge ready on /health" "$br" "path: /health"
 assert_has "bridge calls this release's SWS" "$br" 'value: "http://ai4work-sws:8080"'
 assert_has "SWS ready once it listens" "$(grep -A1 'tcpSocket:$' <<<"$br")" "port: http"
